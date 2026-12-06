@@ -2123,7 +2123,7 @@ function TournView({ img, today, reserve, notify }: { img: PaneImages; today: Da
                   </li>
                 ))}
               </ul>
-              <p className="pn-t2 mt-3 text-[13px]">Inscrições até {date(t.day - 5)}. Só alunos de arenas cadastradas podem se inscrever.</p>
+              <p className="pn-t2 mt-3 text-[13px]">Inscrições até {date(t.day - 5)} · só alunos de arenas cadastradas podem se inscrever</p>
             </div>
           ) : (
             <div>
