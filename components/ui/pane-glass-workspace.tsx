@@ -99,7 +99,7 @@ export interface PaneDashboardProps {
 /* ------------------------------------------------------------------ types */
 type Theme = "light" | "dark";
 type FullView = "calendar" | "projects" | "team";
-type View = "home" | "tasks" | "insights" | "settings" | FullView;
+type View = "home" | "tasks" | "tourn" | "insights" | "settings" | FullView;
 type Hue = "blue" | "purple" | "pink" | "orange" | "green" | "teal";
 type Status = "todo" | "doing" | "review" | "done";
 type Priority = "low" | "medium" | "high" | "urgent";
@@ -1770,13 +1770,14 @@ const NAV: NavItem[] = [
   { v: "home", label: "Início", Icon: House },
   { v: "tasks", label: "Treinos", Icon: SquareCheckBig },
   { v: "calendar", label: "Agenda", Icon: CalendarDays, full: true },
+  { v: "tourn", label: "Torneios", Icon: Flag },
   { v: "projects", label: "Turmas", Icon: Trophy, full: true },
   { v: "insights", label: "Desempenho", Icon: ChartColumn },
   { v: "team", label: "Alunos", Icon: Users, full: true },
   { v: "settings", label: "Ajustes", Icon: Settings },
 ];
 /* phone: the first three working pages sit on the bar, the rest live behind More */
-const PHONE_BAR: View[] = ["home", "tasks", "insights"];
+const PHONE_BAR: View[] = ["home", "tasks", "tourn"];
 const PHONE_MAIN = NAV.filter((n) => PHONE_BAR.includes(n.v));
 const PHONE_MORE = NAV.filter((n) => !PHONE_BAR.includes(n.v));
 
@@ -2021,6 +2022,138 @@ function LockedView({ id, today, reserve }: { id: FullView; today: Date; reserve
         </GlassIn>
       </div>
     </>
+  );
+}
+
+/* -------------------------------------------------------------- torneios
+   Tournaments of the arena: open only to students of registered arenas.
+   Sample data; real sign-ups arrive with step 4. */
+type TournStatus = "open" | "live" | "done";
+interface Pair { a: MemberId; b: string }
+interface Tourn {
+  id: string; name: string; place: string; day: number; status: TournStatus; hue: Hue; fee: string;
+  cats: { n: string; max: number; pairs: Pair[]; scores: ([number, number] | null)[][] }[];
+}
+const TOURN_STATUS: Record<TournStatus, string> = { open: "Inscrições abertas", live: "Em andamento", done: "Finalizado" };
+const P8: Pair[] = [
+  { a: "nia", b: "Rafa Gomes" }, { a: "kwame", b: "Bia Lopes" }, { a: "malik", b: "Diego Rocha" }, { a: "elise", b: "Júlia Pires" },
+  { a: "haruto", b: "Caio Freitas" }, { a: "omar", b: "Léo Duarte" }, { a: "ines", b: "Sofia Melo" }, { a: "vikram", b: "Gabi Torres" },
+];
+const TOURNS: Tourn[] = [
+  { id: "verao", name: "Torneio de Verão", place: "Arena Sol · Quadras 1 a 4", day: 33, status: "open", hue: "orange", fee: "R$ 120 por dupla",
+    cats: [
+      { n: "Série A", max: 16, pairs: P8.slice(0, 3), scores: [] },
+      { n: "Série B", max: 16, pairs: P8.slice(3, 6), scores: [] },
+      { n: "Série C", max: 16, pairs: P8.slice(6), scores: [] },
+      { n: "Mista", max: 12, pairs: [P8[0], P8[4]], scores: [] },
+    ] },
+  { id: "regional", name: "Regional Litoral Norte", place: "Arena Maré · Ubatuba", day: 0, status: "live", hue: "blue", fee: "R$ 150 por dupla",
+    cats: [
+      { n: "Série A", max: 8, pairs: P8, scores: [[[6, 3], [4, 6], [6, 2], [7, 5]], [[6, 4], null], [null]] },
+      { n: "Série B", max: 8, pairs: [...P8].reverse(), scores: [[[6, 1], [6, 4], null, null], [null, null], [null]] },
+    ] },
+  { id: "primavera", name: "Copa Primavera", place: "Arena Sol", day: -40, status: "done", hue: "green", fee: "R$ 100 por dupla",
+    cats: [{ n: "Série B", max: 8, pairs: P8, scores: [[[3, 6], [6, 2], [6, 4], [2, 6]], [[6, 3], [4, 6]], [[7, 6]]] }] },
+];
+const ROUND_NAME = ["Quartas", "Semifinal", "Final"];
+const pairName = (p: Pair) => `${MEMBERS[p.a].name.split(" ")[0]} / ${p.b.split(" ")[0]}`;
+/** Bracket rounds from the first-round pairs: a match's winner is the side with more games. */
+function bracket(pairs: Pair[], scores: ([number, number] | null)[][]) {
+  const rounds: { x: Pair | null; y: Pair | null; s: [number, number] | null; w: Pair | null }[][] = [];
+  let line: (Pair | null)[] = Array.from({ length: 8 }, (_, i) => pairs[i] ?? null);
+  for (let r = 0; r < 3; r++) {
+    const ms = Array.from({ length: line.length / 2 }, (_, i) => {
+      const x = line[2 * i], y = line[2 * i + 1], s = scores[r]?.[i] ?? null;
+      return { x, y, s, w: s && x && y ? (s[0] > s[1] ? x : y) : null };
+    });
+    rounds.push(ms);
+    line = ms.map((m) => m.w);
+  }
+  return rounds;
+}
+
+function TournView({ img, today, reserve, notify }: { img: PaneImages; today: Date; reserve: number; notify: (t: string, tone?: "ok" | "info") => void }) {
+  const [sel, setSel] = useState(TOURNS[1].id);
+  const [cat, setCat] = useState(0);
+  const t = TOURNS.find((x) => x.id === sel) ?? TOURNS[0];
+  const c = t.cats[Math.min(cat, t.cats.length - 1)];
+  const rounds = bracket(c.pairs, c.scores);
+  const champ = rounds[2][0].w;
+  const date = (o: number) => addDays(today, o).toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+  const pairsIn = TOURNS.reduce((n, x) => n + (x.status === "open" ? x.cats.reduce((m, k) => m + k.pairs.length, 0) : 0), 0);
+  return (
+    <div>
+      <Head title="Torneios" reserve={reserve} sub="Campeonatos da arena e regionais, só para alunos de arenas cadastradas"
+        stats={<>
+          <StatTile i={0} label="Abertos"><Count value={TOURNS.filter((x) => x.status === "open").length} /></StatTile>
+          <StatTile i={1} label="Em andamento"><Count value={TOURNS.filter((x) => x.status === "live").length} /></StatTile>
+          <StatTile i={2} label="Duplas inscritas"><Count value={pairsIn} /></StatTile>
+        </>}
+        actions={<button type="button" onClick={() => notify("Criar torneio chega no passo 4", "info")} className="pn-ctl pn-btn pn-accent"><Plus aria-hidden="true" />Novo torneio</button>} />
+      <div className="grid gap-[var(--pn-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card i={0} title="Calendário" sub="Toque em um torneio para ver os detalhes">
+          <ul className="m-0 grid list-none gap-1 p-0">
+            {TOURNS.map((x) => (
+              <li key={x.id}>
+                <button type="button" aria-pressed={x.id === sel} onClick={() => { setSel(x.id); setCat(0); }}
+                  className={cx("pn-ctl pn-hover flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left", x.id === sel && "pn-fill2")}>
+                  <span className="grid size-[42px] flex-none place-items-center rounded-xl text-white" style={{ background: hv(x.hue) }}><Flag className="size-5" aria-hidden="true" /></span>
+                  <span className="grid min-w-0 flex-1">
+                    <b className="truncate font-semibold">{x.name}</b>
+                    <small className="pn-t2 truncate text-[13px]">{x.day === 0 ? "Hoje" : date(x.day)} · {x.place}</small>
+                    <span className={cx("mt-1 w-fit rounded-full px-2.5 py-0.5 text-[12px] font-[650]", x.status === "done" ? "pn-fill pn-t2" : "pn-ink")} style={x.status === "done" ? undefined : { background: "var(--pn-accent-soft)" }}>{TOURN_STATUS[x.status]}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card i={1} title={t.name} sub={`${t.place} · ${t.fee}`}
+          tools={t.status === "open" ? <button type="button" onClick={() => notify(`Inscrição enviada para ${t.name} · ${c.n}`, "ok")} className="pn-ctl pn-btn pn-btn-sm pn-accent"><Plus aria-hidden="true" />Inscrever dupla</button> : undefined}>
+          <div className="mb-4 overflow-x-auto"><Seg small label="Categoria" value={String(cat)} onChange={(v) => setCat(Number(v))} options={t.cats.map((k, i) => ({ v: String(i), l: k.n }))} /></div>
+          {t.status === "open" ? (
+            <div>
+              <div className="pn-t2 mb-2 flex items-baseline justify-between text-[13.5px] font-[560]"><span>Duplas inscritas</span><b className="pn-num" style={{ color: "var(--pn-text)" }}>{c.pairs.length} / {c.max}</b></div>
+              <span className="pn-well relative mb-4 block h-2 overflow-hidden rounded-full"><i className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(c.pairs.length / c.max) * 100}%`, background: "var(--pn-accent-ink)" }} /></span>
+              <ul className="m-0 grid list-none gap-1 p-0">
+                {c.pairs.map((p) => (
+                  <li key={p.a + p.b} className="flex items-center gap-3 rounded-2xl px-1.5 py-2">
+                    <Avatar id={p.a} src={img[p.a]} size={34} />
+                    <span className="grid min-w-0"><b className="truncate text-[14.5px] font-semibold">{MEMBERS[p.a].name} e {p.b}</b><small className="pn-t2 text-[13px]">{MEMBERS[p.a].role.split(" · ")[1] ?? c.n} · Arena Sol</small></span>
+                  </li>
+                ))}
+              </ul>
+              <p className="pn-t2 mt-3 text-[13px]">Inscrições até {date(t.day - 5)}. Só alunos de arenas cadastradas podem se inscrever.</p>
+            </div>
+          ) : (
+            <div>
+              {champ && <p className="mb-3 flex items-center gap-2 text-[15px] font-semibold"><Trophy className="pn-ink size-5" aria-hidden="true" />Campeões: {pairName(champ)}</p>}
+              <div className="overflow-x-auto pb-1">
+                <div className="grid min-w-[560px] grid-cols-3 gap-3" role="list" aria-label={`Chaveamento ${c.n}`}>
+                  {rounds.map((ms, r) => (
+                    <div key={r} role="listitem" className="flex flex-col gap-2.5">
+                      <h3 className="pn-t3 m-0 text-xs font-[650] tracking-[.06em] uppercase">{ROUND_NAME[r]}</h3>
+                      <div className="flex flex-1 flex-col justify-around gap-2.5">
+                      {ms.map((m, i) => (
+                        <div key={i} className="pn-well grid gap-px overflow-hidden rounded-xl text-[13.5px]">
+                          {([m.x, m.y] as (Pair | null)[]).map((p, k) => (
+                            <div key={k} className={cx("flex items-center justify-between gap-2 px-2.5 py-1.5", m.w && p === m.w && "font-bold")}>
+                              <span className={cx("truncate", !p && "pn-t3")}>{p ? pairName(p) : "A definir"}</span>
+                              <span className="pn-num flex-none">{m.s ? m.s[k] : "–"}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
   );
 }
 
@@ -2644,6 +2777,7 @@ export default function PaneDashboard({
     tasks: <TasksView tasks={tasks} img={img} today={today} filter={filter} setFilter={setFilter} reserve={reserve} onMove={(id, to, before) => setStatus(id, to, before)} onOpen={setDrawerId}
       onMenu={(id, rect) => setPop((p) => (p?.kind === "card" && p.id === id ? null : { kind: "card", id, rect }))} menuId={pop?.kind === "card" ? pop.id : null}
       adding={adding} setAdding={setAdding} onAdd={addTask} fresh={fresh} celebrate={celebrate} />,
+    tourn: <TournView img={img} today={today} reserve={reserve} notify={notify} />,
     insights: <InsightsView img={img} today={today} reserve={reserve} />,
     calendar: <LockedView id="calendar" today={today} reserve={reserve} />,
     projects: <LockedView id="projects" today={today} reserve={reserve} />,

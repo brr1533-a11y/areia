@@ -1,67 +1,235 @@
-"use client";
+/* VOICE: sunny, direct, made for arena owners and coaches.
+   IDEA: a beach tennis court seen from the sand: net, sea, sun, a ball in the air.
+   PICTURE: an illustrated court scene with the real dashboard floating over it.
+   COLOUR: sand #f4e4c1, deep sea #0b3d52, sun orange #ff6b2c; night keeps the sea.
+   TYPE/LAYOUT: Archivo 800 titles, Inter body; full-width bands, content up to 1200px. */
+import type { Metadata } from "next";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import type { PaneGlass, PaneImages, PaneWallpaper } from "@/components/ui/pane-glass-workspace";
-
-// The dashboard reads today's date and the window size, so it renders in the browser only.
-const PaneDashboard = dynamic(() => import("@/components/ui/pane-glass-workspace"), { ssr: false });
-
-const settings = {
-  workspace: "Arena Sol",
-  userName: "Luana Prado",
-  userRole: "Professora",
-  accent: "orange",
-  wallpaper: "sand",
-  glass: "tinted",
-  solid: false,
+export const metadata: Metadata = {
+  title: "Areia Pro · Plataforma de beach tennis",
+  description: "Aulas, alunos, ranking e torneios da sua arena de beach tennis em um só lugar.",
 };
 
-/** The avatars inlined, so the preview makes no outside requests. The component's own IMAGES use hosted URLs. */
-const AVATARS: Partial<PaneImages> = {
-  camila: "data:image/webp;base64,UklGRnQDAABXRUJQVlA4IGgDAADwEgCdASpgAGAAPpVCm0klpCKhKrgLqLASiWUA00W/xF86p2CJJWi9n2JCf4Jyj5dP/3kkxsD+2lz95D8oPmeiZ1KnSdq/hA7UV9RCcq97cit5tU8/IB7iUGyG9etnkEu7kshxz8ItOJg2PHCLablexcug6eeWI+k58C8R7rQsMsvfN869RjdPfLVsKn0C9t/mIASXxMrKQDXYCmJ5GJJAAP73LDWKOAfFi1PlKPh39xfkyZN5zbnPH/sLXgF8GM0gtd0Sllg9PEersqKCph5n1tK3Jhk+autsaFzrROo55B+s8s6q7n8PZ/fa5NGeBQLSKH1C7axiy/2eQyK/EpVUYLQlrHikLKrBJWUTgLZiWxHEHbbGiuVUqLSlAby2md4I3XPOBABrSn2HAd8EegOojrmjOaPv5+SBxCv/LfHeWHnsPLuIP23MAD6LuvsZmiuWK3M+nnEWgWAaNgBXytozYLQPdSpK5xhDYgyTK0rAwZi0kmQhinr4097/W0f2ta0cyBP8Pyu/0wBwcVuWkErOAinSWufOFN9qNoeG1ggnUEtl8hjRd/42XGtwlPRRsQ2zn9mqPPR5VX9SCyod1l9jrDb3ietMz6z5uBopYLzjO96rbiCcUFPstb/R2azjQeuk86UZ6etJ9hAk61RH49Hf6GjSEeVeHGDovX+R6u8eY9UqR4OOPQS2KLNCn+aTaGr6MjKRZEFXFuoWL8CwxHKwhIHxL/strJERQ3FQL3vnt42xWwvzVwB8LlwYa+p8Akj/jorZIJXhD8xGDRm3xuGkDpIe14EvBT0GFYkeVp6NytjEGUlsOXapeSpKA+tBfU3g3zS9zed1tP36TnJj2fidguXuInNdw01o75b359DcUyacgQGC9NRbuKN1veYPsEk/9s0G55RWlrONB0JsHMLaUymLnE+qq9FdKQE07PNCZZn3djxsjefJkGvedsJvua7k9EmpLhUbiACSS0WP31vPP6hd3/PCSoofEDGX4jIlY02fOKwpbVWIIe+nRs3iqwXRFt6vfRdCgBCc/WM9t21A9cCDtQlJU8hQ1ijqWKY1REjWV0d/lOWwVxVc+fug0Dx2naWsAW3pFbZAtywdF1L7VPWVmDkPgux/dUWIKz5vAmnkYaox5WckD7In3Fo2JbF2CtTzHaQAAA==",
-  elise: "data:image/webp;base64,UklGRiQDAABXRUJQVlA4IBgDAAAwEgCdASpgAGAAPpVEnUmlo6MhKrgKULASiWUA05BiUbYnEKbdDLx02jO3lJgs3URvyllBCJF24VxssQ/rxi84wEAN1eR6gQVpg7fTOb8cuObdKabTqo+InZSH2ebQhl8RkxXKpcSWl8WhpfxWeHVsYRNRy1t9RDMx5waiXozCLDmP9Cm5XOvYUXFHClcDCJhplFGAGunQeG4wAP71fP1ZD/O1JKuLHsvcdzdrx78kwdXHyB51xkxBYn9luLfuz2rzeCqw5IP1favYGuCaWjtTnt2burhNfP5ZnUFXoac8k+JLLEz3G8x+RllJXO9GrAW+Td4afa4v78FSfOJ9CcvNuGNIt4si1MGs0Oeg/oc9JfzwRmfMB9mQb0wbA/tqirEP35K0tvUMx+aOaBNn4PKheFQuEP75LXzEQ6HpvuvIF+VbhyCVkq6ON/kMi7MtgnjJn+pYprs6rGXnktJEVzI9LzVBCr9Vt4pT/MUfd3OCEzk5qWssOcUoRH8kAE01atRvraU/JBVFvyVeeDq/xzdWZ2RjYrQdGAE6YSSL4w/buPhKDisqKQcOHbFmeRoe3G/xqQot0Kw2MX7FDVW4LyTjo85Hlj5ezxRK+46CMDQwbGW6DWziquQWIie1fgbiU65iHB6KAqSt2uYjQGDzK1NKKiZsDSI4wavcV4sSxOEQCvNOu6XDGryLEhjNCGnzw1XzmC1Pot13sPYEXNZs1hG6buvfSTjppVUZqJZvHTCghwfVaKioXgkAMfHIEuKCbZ3JhpK1mso2+ubzsvyizKS3jP2sNmZVj89AEZGcsBawxPnAh591m+EwUvq6zyTSkhRuGtIFdGIfjeligeTT7a4HV4qDGe03nuIwIOisypbebW5amoIPHmdfym/i6MxjNgUMD3FTMSh1rbG2XXLrM9MatUnnJ+V5LyemyNBilN+wx/T3nHqHzRxxQANh3vD3AEVD2qCwVqyMe/WshcU0WE2Z7wC407PGuiKjSJr+RTU85ZkTt6g7ixkqaddkNpq8RcQ5ozB3ZMWA8tIHhIrC1uCoxai45bAAAAA=",
-  freya: "data:image/webp;base64,UklGRroDAABXRUJQVlA4IK4DAADQFQCdASpgAGAAPpVAmkglpCKhLVVckLASiWMAzyDQ0zSQzoTMGGGPfPH/kFLNb/GonTK30c9f0KYppBADKZQuh4bSbgIOZW32v0t0Wczpk2FsLu/rU/B9i1UxWM3WIQVlRlAX4expJBSrYCvsC57VP8+IP/b9d0i4I9y/s4bDViABQCprNXbIxRXQwMMZtW7rbMUbCeHUWzK00S/7DBf/qO1GnkVL/jgjmT9gOLeWihAPzDkqY4AA/vGOqCLsoiVDU65vSnb/WSHHdxjPw2Bs4+JoNZQLjnlU2BGWAUwPpl+lfeqA6t89jfpIgDR8Sh+rz6Fu65gUVnKzGrSFtes/m/uSMuHTleU/f3msMCntZvH+u0h9rH2UNPmDIC0AzLM7wMdQs2HhalXCDrV6owLsuHMEc6IeB6Q1lq2134I6GXs1yu+ot9WN3LUIy8NFWhnsKjroM+OWQWkCyzlnytKrbBbaV7ZS9aRHURdUWVbCufmhocEpuoVW6JFjaSLq/fl7c+Z7EDH05vvz3+JsHBjorvVqA6ahKHSdD8m+CYeLbdiUv+7CxyIAMHMH0SCZsNbcW7AbBknXVtvbWVT2sPulU4S6bTjExsWxickqkSwrAiCU02n+9NyxN6VglYiobDaZY1dcggcVfjRj+hjgaUL15SXy01n0j3GKIli0W2UAFBOZnSmJHTPAgPI6M939ITCtMGUgu5DPID4zBJFRz4fE9J8ZA0gT10KudnsB7sDDEhRCRNEWdQZx37IBqmklaU56Lwv3xUm+tfP8O29xjUCkQBcnc1udzs9C+T66CaAfAoaTIyol4NdELYJfwvI3kmCRRIuc5xRTDky+wSwQTB/eq3to0yOsMEeUf11BGq+waIcNNgVcMRlkX57SgbUcKaz94+1gKggszHZQHp88rnjxlSWfB+O6eH+mag06TLdiEoLdZ6OCrA0yT5NmU+zU+m53oUmH28rDvlEfagp9gacSWmNIHcnUrcmJhiwthPMLQgVmrDhK4aGTD7AGL8oxsWYvVdT+lmX5kVX8TceCimP7ARlcVAmgT8/kWM9N0s5Mnz4ZfPHSS6qlw04LLNB2g2BzoeUH6ACyCR1Q9nA42c0JypW1aMZTNqO/NSETqrvIQhSR/YOlAX7S0ZLQW5nbu13i5IJMV3RebzhS4c5nVmIdE6O0huwB8G9bKTH+D/yUvbNW6hwSD6IM8PFUf9Dih59WlrmrI/xkw1k5NbWgrE3HsDZA5dt97kXGpgAAAAA=",
-  haruto: "data:image/webp;base64,UklGRkwDAABXRUJQVlA4IEADAABQFACdASpgAGAAPpVAm0ilo6KhK5ibeLASiWUA0bTb6Y9IXxIW/zC2F+oRfHRTlxj/NeOlS2ydtnSXV0ZqbSQpvsvxoLVy0D/0lzMmR8MBag/8wlCha3OU9+OFPc63IRKfMRt5yi6cEbhkbY4TX5uRj0rzduriZ9onjCpjH2PHw6R40ZjU8JUtRkopL9H23wMaJjvl4icRuCkILedLOxk+J7hhotsi0Z340wAA/vf0KKr8TUVdCfvOhOrLovs42LnewALgcvlm2je76LXYfcye11AIrWzBjfx7Iv0Q2guDAhiAeOyDmcY6k85XVi0K0h9y0sZ4cSqnzMIHaEbP5eeFWDlvjEBx3hEtGRIDHacUU03L53jUiiMOWCPe+X9zTCqNCdtrseIOstuATflzWbl1J99kQuvI864jVsAKo86k5hdavGhqYDRc98J8gKhzybuv7lSv578Ebff89MOzCaX4chYVmBEha+Lj3sZVGl3BIBQQqWFxwlvKEsPhq/0fdlzDkrA4DyuOTk0lJLCcFShWk+Jy0SV5pgk4+Q9lyiZbOJPS27NnWS/QLWrpT6ETDW5WZYgny/muaLpdBYg+nI2PKbTg3o76hktC2wd914Cdg6vBFGwbhMCdshuH+Ga/1q4PdUQlNVW+hsKjFY1ieGXk8swEHCNleaKklSblQWVjF68kh34meWF7YixsRNFFwF3gESOgq3o71zo7IgTne7fz/ELK7BGt01MCiYxWZrDNoea637E+fihM3bWvlfTLkiwj+m/EdCk1uekmqEW5Q4bakPRzSe0tje2xnrh3jDu4CR5SYPMNn93croMHC7MEJfiRcEMWUitW7sHgJn+KkkBUNT8mUVPptHaXt6j6n8TCsGt00QENuNSyv1EPvsocKx+ORw76wAZX4moxzcyFnXLgEzT/5C/P9NWdCBrpIss4p4bWz+ARa72bvMEAsDMb2wSjNwdboR3FzNPSYZC7hJb0/oSSiKPIHMK1t0F/NSS9ILuo72uCiZ0HSpaUnx+V6wIqTvxiO2HaA9FFMjGL2nNwQVxcEcLszickRnvtIT+FpoJJj7AB52WR559u4EGg1OvMxSsqyB09qYlhZIIWAAAA",
-  ines: "data:image/webp;base64,UklGRhwDAABXRUJQVlA4IBADAACwEwCdASpgAGAAPpU+l0glo6IhMPrqWLASiWUA0s2h0nYxw00vlnghFx2vZ94G7lqCTAMal3+mJ1aimWif+elPZL4RycERWWIrh/tEFL8kvhVTxXr7MYpY/O8JKzHf9lTbcfICqdEBfxWZtJkECa5bj38PnkgSAMrR9xbVL1IC/dMbLIqHnDoDFjnYJGuyO0ALpeu2bdApKbrJxdIqzZ06XHwpKOfAAP70hRkqWti7JsZh0MsgyFdH5Aa7frokH1Xc2fMCsvImlXtsm7MkESFDFE9W1uKQHES61CqjWcOHyLlXZkRIxpMoGvNhWDnUFFdcaME0kx7B8cjn77siLOWJI39PtH9BFIyrknfsCEymtAXKB1Uk/JAzUoUlbZV4XXyUUperKwRx8lL8p4eYsyNoDW/G9KzJp8ccxTqVU3SDxjVFQoRAGShbXrpaz5YZNmomV20gyRwf/QMuabmhvm8YyKCUvx/CPLnnI3d/otreArOJEeA2VvQOdjT9tk7hhCZwTZC9XxZFoGRVxdjvM27Pdur530wir9nkLIy7fUD+5JOeIvMkgJt9gpPhlM9L20zljgoZ9Jln58uxzrJ/i2LZcxtajdPuBqfBrRs7wk6nfWiM9EaK5G8N+xeSj3S5kkHeH64LfhGHPQ7R4CP0pgPgxua2im3eUC6zDsW/doHTl3ndXz7wDJiyg0GECXt5+7n7itugWWo5bn8HFQAzGiBdkE/XqHXNsIxV6jbm8JJdieEiB/DSxn3gKlt/uDw1vn3ilycGROxFanKbr7GginBsEdNB8ZyNcLh8SJDSFqTCg3PbrmFyHRBEgS4CLb0Z5OP5/4cofdvPZqo2+YxW3LMq1RIChbJfZHZqp28f0aldL9nfCxKtSk9TeHyA9IXEgqqHVvWshL931cSunsfn6uOQbbyubSeX8/8qtvnuQboRp9doayBurn4LW5GtEupty8D+hdWJkTTE2KpqAbPPNGxSjjY/ERLslJFD7ra30t5K1sZwqDCynnueFEh9A4ntFt215NJe+Alka1o/bQPAAAAA",
-  kwame: "data:image/webp;base64,UklGRtoDAABXRUJQVlA4IM4DAADwFACdASpgAGAAPpVCm0klpCKhKrK8qLASiWUA0BZAQYwWN/uwviLaSM49Zm4NUSoyL/LiLeQxoERp9VFnbz0Jb1gGoCqpHWi3o8NZn9ZJEOY4uO46r+2YxrtuIHNaj/KDJVKEqz6b8gOXC4Q/zZi4PYCd/gD2H/1xXzf/y2FgO1mGJxarYbxYnqHFQYa4+FnQ7EQuiHHyioSr8T7Ujc1zOd9750v2/b15CleBYcTOMAD+9a8s4dUMXWQSu2Y0jScro9UYX37kqk9kEiajRg5MgDaoyvCeEbLr74yAtHNM8B3JPF79Q02CITx9PDxHCTOwIja4Oo9d05c8O+5fUK2Sd5twaRhZw5vpKxdluURXaWbQExPIToOF+KhL2hOTo/CS30t0Zlo/q7a0UzV9cfYOz49pyWYAINjAcXOu46uK7l9TIGI/p3cDJVmURjSnlMjvxGaetYNkS3lExxB4wyr7ZRONBW/kZQwzZisb9tOb1oqO+pO0lTE4BmRtSBf8QqDP2RwPPO7MCtejNVsrdHtxvwmtTCDw1MLKGaF1o+sbC5E5mc81ktw49SpnvFMOm/gs/my4NDH0c6vd1Hh89EVdz/DjfRXUJ/iGHA2yQPQUgYpXhRahE05yLjqow30zYk4N1KYDNApnyTb9ZouFGpyRimo0MQeEKEB/DVSCZbqGCwY4VOZJUlagBRIFaSX4AucezL0o5xPU4Fr+DPIq+/W3lxS2Eh49Pm7vVhHbwYzCIealWSCEykvVWddkU/QHis6b3e270YbalD+8XOt/dCJir4LjrUfW/1L1Szs6eANphLx/1+FP43ubS8XB3/o31k5NuXXAHBXuKMtA6uvyDu/s0MoWU8o4PeWGJCEq+wefmz304Qwf7Bo7hHK63iQcTZZTSEqO3jG8/1JAVoQrHclus4by9eLSEJ1JC1SFcBH4rmcfnStqSfCbiR7yk8K3bXCr+1tRmHObJ8k65YxIgQYnFCdQExybypWn2yHUMpfwZWqAp6XJ+vo/y23qozCLqzG/2A7r6tdXxkh1tlEDv/HEIAN8p/ydzD/sGs1uxx5TedbKvVOS3/dIgWCCYrpbB1ICFX8Oqn93LlWFNgGVsTP9W2x5ds50Bl+KhEZLOqvcxQo3iXxp9XSYbUZrw300ulLrQ2VoNhFeYqolqM9oBtCtfkOjafJEIWmc+fF+/kpN1Q81JPCNO1Lfz1cgKSruQoh1xYswjajJZ3OkE5kTROE5vcuYq3P/Lt9pDq8QJ8QvUdKr8yOV76s6cpupfekA61l6ezW8vxcA23J0RAAAAA==",
-  lin: "data:image/webp;base64,UklGRjoDAABXRUJQVlA4IC4DAADwFACdASpgAGAAPpVCmkglpCKhLjULmLASiWUA1DXY7HCgm0+hq2Ll/tzVxOoJN82yI7d+opFHsT1y1hwwFjMI2SujZ+RqeYPb0pUozMRwqZ89CnA27I609fRTxLVk3ECzf3Dj/sqMMBjSpzrvTO3OXaTygTUSoLP+ThzzbwWgoSTITFC+iyQkudtDnz/kTQOw6ltsmgXvJCnDp4Ao7BTDv+3fEhDE+8sJQZklTtyAIAD+9ZeBCs5ehhyqzVOgfJQFF/oCXS3geUMoNuLvy0Jv75TbgU4Wgd17GfCMijVNLsaFQVGw9saI+tdqIeSITB+GtWroigQr9RNLzd08Ta1hf6BtrkxnxjbWJC4JOqH24uKBpcvFOxXnti8MsyKNJMRuwCjhLiD4HWHzfQPV6hsWpG4TIghPAbuxWw2AdR9u8bHAgfEh1vB2pvkrCvxLVg2fVjdXmXlAQfLjZLa1y3X7Bm2D5GYdh5mttXEUz86wp0hVunP52/tIBfvu5MfUX3jg6jpd0Q1Jnb4h1Q8p2Sb+GvURjRd77zAjRzMcVOJnJxi7kqxkFxzhU9EkCuFrkrAugnXUH5n8ZrUKz5fy51wDA2XqE5LbZtG6sx3Rt+y7RwlY5c4UWHvh/I6C0xUpf7ixDBErqXYlbOjxT1SQNR1Ny9AoREEUdLKFdh2i1m59u2by+xNMflM43GeVhz+anDUFqxj9f0V0nKYrswiUUlLtkWKR/knS4dCBv6rberkxrIwcvHEcdtRTZV//ukf7/okrRQ1sI8pm77pmjsUzjWx9tTmQxzfUWDmkiy3aS0T5NW4Wv0hgjXZPCD7mpiIkHwRLotCdbZbSEfzp+REKHw+I/pAw/i8vEQ9m6w/aKM4+58Gj2yZktLio14rDa3i0qQZa1fRP3UpacLOhSoKA3VlPmOsRGYqIH6qexxGnO1cvYQGTmbmqQLFkARN6nT8HLL+JaozeH3RNrqp1LnXFWuuCwzU5o5JWiBPRarJT8ZuQtsDW5K3ggjPenfYDYtmGfOwN+QexLcIeN3AbUP3M6e3aqI1FhRbYl1tQ+wA0xB7x3uFQvwTGXMRlPXfAKgAA",
-  malik: "data:image/webp;base64,UklGRlgEAABXRUJQVlA4IEwEAAAwGQCdASpgAGAAPpVCm0klo6KhLHSboLASiUAZmI/F74LQ+UNVLSn2hoFfyXxceEvxmAWlNK+/OWJ2yWF7bT7QiT/gQdTU9WzP6cbDeC0D7laECZ91ACzSsUNpCugB+0FIV3M/DZChWVYFRgq6DFP/ul8bTELtNpAT94APFPhPDFkZHm8cYiPTDrObAcyuDrxJNsGOuX9eOM4UuCf+YqwKiu0p5sr0yDyq28crvymKagj/jPgS0PL6pkXUIEyPuvuhvSNeIABMXxgjr16sBEebjAAA/vesw9st1HqvM4qEdg46D+fl1POF3Hgmj9+2Di6LFUn3sQIxmd/+g9PssWu6dDL1BeZtvSRopNJ/aMdp2aWaDCWnbo3jvYelyvQpQVbVtMYxpvxwTfLfkzlxMW82t/Ne1KbkOIisbmf9elT3TO7HUGapm0Iwdo8HsnFT8YmmwZH+ApBwZduv2jBmRr9aYQ3XExTZcIHEoKvzmAXWF/yQL+y1mDfOpATD5f9ucqtzYZD7pFZlG1QW6T9vle+4fKsM2n02ePPa9cZcORlKLpXfvK819A5HhHw8TMPgaRKHNnhsH9R2bv4PQ0fJ7NPL6K3ur8nF5zqmayMrooc34rsTi6fUsk9lTEKji05k1DftYKSIAeSJY5/kedTPhEMyA+KBuv8m1PgG1m8xiOnZnRo8ymvssnVRkWQcn3F/Vm3dYmqv7vpSZ6V+Uks23K62hCOjc6X8Z7TCzq1YWzglIePWiijvzDxcSNWDu2T5kowqGeD9vJ7W2NIcoUb52J5VNjsPQdGxmK8O/0Jezk80AXcB04DxtiLXSNF1U4r1d62Vslx6/1kXka2v5AcNs+qps3ctf+8q56QLe7PooW8CnjDDfuzReSyX5PL3rb7GFYbaP2k1CFNtXhGstM7VwlS2zb3HKk3SLmLWyKfAvcwmSKJF6oTQLoEfBVfVF1KH9mTx85B9wVBkCldBI0PIRzKaTXESQ/wdgNhPgQXHP3O5rEOBJpBfh83VlUWpKQ3VfcpS6fnaCJwfr7puVXbplOqtR0oMJYMhnsp5fd5txb4duJk+FiMonDMrEURHJgqKLybFnTOm/Uy0IJ15iPUiNYvlVA0h+GYd+1DRFL7mPZxO6wgRFjD4G8i6k79tHLxvsavmwLXjKAiDOqw0IteWPuVHC9WqypDA7Jyk3l6HKV41yC4dijAAUkiArK1MM9sZdzwFwwZ2h4zayw77WSBcSvb9q2trGJIfwTXxYmbO2PoFNmRw6/bpsDvV/rx1+/z75ipUJ4ASJULTPTwjKdgljD5ntVig4N+J1W8H/hppGjl0w6LmGnJO329hG1Cdny9096EaOqWqgrbigjOqkbNhbJJpEKYH2HfRc26xqj+u7445pxKB+t2P2o5vG0+pfbcUvuH6DwgykNg8scVV9OrKXWbteCruQkMJ7QcsE0JCKwwZ7rx/6HSSBeAPRYAAAA==",
-  nia: "data:image/webp;base64,UklGRjwDAABXRUJQVlA4IDADAABQFACdASpgAGAAPpVCmkklo6IhLHSbQLASiWUA1ThpD6hAmfZbNAws191NbwoxlmXL0gWsE+HHncDL2jNIaNbEVzr6+6cMQheB5F+HbYZFvIJbZsYjJ4WDsYN5Cqq9G6ft8RLuM7HNFE+DBL1695Qoi56GUQ8ZxsO7VY3+etoZRPuJz11AS7rfDXJhji4CjsUf8D9fdkl79+uRtCNzpP1GDJFza4KHQBN23sAA/vX0KujZJo8IDuqE7alfcqgDSyofkSkc928Af4kIFU/Ab0dH/nfNoSszPmETz9KV/eRdP17Jgsx9mZdTQ5OpaU2YVYbIxNjArcNBMYoNOffuwn9b6fYQnKOhAFE7DqAWQrjAmoeKoi1yUIGcYozj8S2j081PjQGnD71gAs0KuL82RUchj8lCv60/IzFmR2WE2n/FZqXpI7GoKiHw357wMCZMHpTfYYSDwImujkw35uAVohH9n/brBBhzDeNM8UMdm5Kmoz75BCWv7KOQirNBI+nsWVLANcpURj07UjBGMBIkq2LJeyODZ1qjHAwouU3X9k03c5yxlv3gnb+TQkwHcPQsiBnS5kt7x99uuj92g8UqleK3KmuZEortuCJv31RXCeHjARKez9xw/fbEL79sDz7J2mkjocs5RsQCqmTEXRqYcUfIueJN9XYkPYru3BSJ44Q7KvU9R7NKnp1QcqNI8oLnq5fDALEAQwzfruTu30O+sB2vYSqQbaNjkO4lqCrqrPfeAdBNdFPPDnOgEblnrfewKQQTg2me0dRD5lvRE00yBFDEe0Yikc9ZxKVq/eU5m24lbFjN5i2LsQ5Vysi59bEBnv58gdUzw1ECzIO/FQ3b/GUQCJQnaKVrRZ409c51fjkoIQicG3Pd02M6Sdv+H1yD1KErkyTA1i3QSTBQwZxTFH7x0garmI4+gu9zaiV54H2I3USEJJsQ/xxAxq6fNwZixn5OkHdaXaOWAi9mCASBNZCD+Gk60SaKUsHmlbpXte8PyLZaVqY0U16R8QTM0VaXSZoRgZnDjugvf30gwq3peSuTfwXSjTPyaJbM4vgYke3kHfqKeYJNXtR3C8FkDnbAAAA=",
-  omar: "data:image/webp;base64,UklGRkwDAABXRUJQVlA4IEADAABQEwCdASpgAGAAPpVCnEmlo6KhKPGsmLASiWUA05AXTmF0jxu86s6T3gaQ96K86VtVpeaKfCU0ZczjyfecK9Zd4MjGvYCOUrxcL66YFOK1gp2fNu5VIfNYqBKzY6MJY7HmdtGeSo1i0gUyOQP/9GtP+I64DXXaA7t7vbXMRpj63M4+WSIsvmRyly69rPjOPHMblR6oP+jRJBaPrWNF01FaXrAAAP70TxUFXrldBidIiYv2j+AhH3KHBn+bGCC5DfHOeW3Eds1oNXLzSWZGDgxymXSnNPrdrXuBC8E+y4bj/agdFWtM/kg6fbwH3fw+YdiklB0kozwtQ93v0L5i274FpMzH8aFxzZUTB7tQ6zvln36n2pFDW385nzO3zdO7GV5y9+GV5FmjWZTWxGsafsnmIFatQGRXjbnwUC6Y87/OsqmQ62WtLXL1EuUPOv1QyCptb4c2sM/1snR8MGrLo7CapTpGalm8b8BSCSCDOWeqdvTELC+g8hqiSOOBrL6qzqGl8jZABoNHh14F0Wf8xdX43re1SmYcRJiJpEA/+jLI6w1YlTErI5Hlp3cs6JfVlqAWm0lxZJ+ygDcALLyx9sHg+tHpEzScXnu+Rm+/MAxIA+Z1WfqykrA9f35VdmAHDvf7U/OO6NIXSp7UI9FzlzhvTw4tqmJA1zuW6PoB/gTSG03BgZpUfsynj0LP6XI9Pw4UYPSISIIQFOHuAGTg/sODfz/gj3OEMb7YKIsbu0jHJlZOXOkzR06XnujFU5lG+c5K6+nwlAR+YHXLD2j1tN0JZYSh03t4sK61pLQKzHf64/EJk5BAfuuQ8rMszgEClaYcc+MdB6FgtUNSRaS8eyM3i9iUPSyaqeZVr5eD8HOEb3yb5arPBeiDMIntojRioA3DMVA2DPehzVTx3m+90aZTd5f27pI4To+8XUMwd4TFeahhJ3amgWDO5xckgGL/4VMiStFpGxC+gyyieli8I8WNt0vnzOOTPEMxo2rvin1Zm0UOP2zQ1e8tDm1qeo4lLeSfl4SrT6a8MIyHkZp6JvUDYOp+7e5eKrlJEA+HRYt0qb9BZw0pOUIet4MaC/T14kDtWGTnehJXhuscwGpKQAAA",
-  peter: "data:image/webp;base64,UklGRvoDAABXRUJQVlA4IO4DAADQFgCdASpgAGAAPpU+mUglo6KhLxWtCLASiWUAz/3X/dPTPzFCZj4rt0N8B1qasZwoiDiDj9fymiEa4tevqnNtc4457bqrHR7EmPZBYNw2RawjndL2rnyWXOb85VMBlX/Vtgn3LOOOy90SmxdpmaCL51h/WAw26uqoY42zq+8WxJxjEHvSbp2/fKfDKuinGLY+2dXyNg+n/EEPkr8Val+y/Xg2rXW+fZYOtdrwp/mr0Jy4c+puJf9QQT4euvLEAAD+973N3WCMImLJ2ZRGeUlEZjBwdhRTBt/9Dg6XjYU6iprpL/YcDLQkewcypF74W5Q6NLcHqpYwysBaoOjXu2LLlpVmZ1w5kj0vH19kZTqSYAWILxUEm/gcQduYXl+ziXmIodJ3AKs7yHSXHq0nXof25qCQJXzE/6iA+H1tv5hQbrtlf86Ig/1ZpU+n1EeVg7M8qjA82h+ddinJQQ7lJH5GpsOoFGuANT8y7XXMi2nf6xvrTvjre8fC2/gbJial1KY23MSFw0v0B8rEc/9i6RM9y9ke50nz+vwofjc7P8pSSp8zoXs6EymRqUSGslSlMCYI4HesCxI545AygR56C1zhkZHj6QvNFgnpP9r3SkGnbMs7PCSlZ/Ws5DSuoaTus1JXiggg0Qb7n03S9HHzdacGNwxeTKcRtLZffS1eDd5k+/oRqaJCQobgC8UhUBm2V8bSg4N51/Rq89OM787HKzFLeAJ9ah3aUs5UDJ5bOSmmHWJlMAQ8jHuCY0VRXsgKAHihMM5SR8UdAX3olEOeCgbToDl+kf86Jz2caWk5sdO5oWOIhoaUS9nfHlmCbt2/8rDL2GKULnPcIz3cn79oDs3GdZ5oZBTIdyNPLDgR7dfoJp2f1Fs0I6HKa51hvllGPm7kMCnEVCdGdHaGfHN8TViwei9CMVQO5/hKTXlHYpJl5yoMfY25vFPGBEewRED07ilCpTKL3jlyOSH4iBqBHILSkKamkDCloCyuWuCopJlN3BrR0TAeDuj+Ltfp+eeU1WgS4uFEUqgQgG+jQ2VsX5n3Os99gkhyP5YavEnA/EdFFfzvEKFPxfcWqpm+TZqPws1iU4DvwOBahnWBOHnIO2FloC6BAHtGHW7emfF15s4s3bfD0woQPtwsBmACLfA+mTdTMYIik2xPKseNKHkGK+fMuItWZgmquaOcYg8xbtghkOJfGGeuTwcMzDoUTQFVVHiPsdac7qdJJ4ZQtnGj6iFx4BRV3twDhL7A0vC22UHaY3OlN9KBaNTMWwCVtssv2qMScya+WrupkBKMhIl03ntyD0999WxVTJzyunv6fvttNFGuRzzt+n0y+0U1gAAA",
-  vikram: "data:image/webp;base64,UklGRrgDAABXRUJQVlA4IKwDAADQEwCdASpgAGAAPpVEm0klpCKhKdXcKLASiWMA1SVRPt4O6WXfujOm69O2WZuHErem6zosmd2ysDZhgR3BV2QMjJq5wcR/xboxOXyjCCOFogGKX2xFoKmBvDDLftDwrsi5vQ52IqfbUH8jhQBihVpovvtsKdFiHv2G81fc0N0ujpVqJKLvLL1bWOQOcypSRv/ypwzEe+jZ9FyhAtBvaZ06mJO2wF6gAAD+861SvDGQQQGQaHwC3NmGKPiKT/2mm8DNlBVuKW1fF9MOneC3V7iDar63sRIrqWzfFJssdZVh3h0cUNYT23TVLeOHwEpv9L5zhfDwdTi7WTjhcpMSpyfwSvcw9pT8lp8DXaz5+GZL+rnTlWCAFk0EQfbGccwogz+uxzDz7b/a1eU3MjfOrWpyeW/4rGW3yXImIHFwq4/i4jenxGhSTJlScc5j1+EhXkXfmzjByk2qrZLHQ/rGkLVx8eMMDWEUjKxXyrEjYn7SJsDDTNEEwKAlSCqluPA2x8SPq4wBOqDBsjZweAzGJE+DMxm4ioclAqcsPivmBxfn5sWhF4JJtsDu2xAHmFGcik+NxzQ8O4c94L622JT3zkzRzthTLvZZhUNHMtwfHqoBf3Yaj/tnUUuQFfnEUDYBmZITcyqUyH1Av3kwoXwyEqDUY2K1oxekxdhwzr7MXLVDOR+IR1QWWt9S8RENyzbs159XX5l7xBdWN8INh2HF3u9yuyFCblgfi9o1Ryxjzn+XLl51ZGQLmJaT8B2ZbnqTngZWi1vSbPk4FzSRToO3VAhyx5046OjYbIU7Naf6Hon4n3ibmHBOAugw0gO3kHoqGRQPc5VDWbyVOjEb79vlZt8B1RRzSyVum43YzjKpCUTCw/fmCpQPbqYmII+8jDzyRDQ4aUBujAR+bSsX1o1PX2zoYAuvDAPxRPO0btJnYSRL46Xf+q12XcXlsDxIHJWOvH9fpBwO4I90DnG6YGkVQhiDY7pNuoM5/eQuUCY2tFb0PT6sVqJ0fMD8R1YuuWgnHYN6kK7PV1h4KwFicQOnS2l1sE7iuLyiitZY1swIEqTK7qvZoQIYLb+Da2Gm+18lYOJu2IcOFIwpIMangas75fgprm/POL4NCCqIh82d5k5UAYZvLrrL+QNSNAQqEUvcRvF7N3diWVG/waEx9x/RvMQk0ssHSCmLRIAwmi7uD/3BM5vElCkVcgXAkWl/E37/tx/QkmH86CeMW2ha2LbXK3szXDlnywBzxHRiAAAA",
-};
+// shortcut: no phone number yet, wa.me without one lets the visitor pick a contact; add the number before launch.
+const WHATS = "https://wa.me/?text=" + encodeURIComponent("Olá! Quero conhecer a Areia Pro para a minha arena.");
 
-const WALLPAPERS: PaneWallpaper[] = ["ash", "sand", "sage", "aurora", "smoke", "tide", "bloom", "ember", "grove", "dusk"];
-const GLASS: PaneGlass[] = ["tinted", "clear"];
+const AUDIENCE = [
+  { t: "Arenas", d: "Cadastre a arena, traga seus professores e tenha uma página com quadras, horários, fotos e contato.", items: ["Página pública da arena", "Professores vinculados", "Torneios da arena e regionais"] },
+  { t: "Professores", d: "Agenda, alunos e evolução de cada um no mesmo painel, com aulas marcadas pelo site ou pelo WhatsApp.", items: ["Agenda de aulas", "Ficha técnica por aluno", "Ranking por série A, B e C"] },
+  { t: "Alunos", d: "Marque aulas em segundos, acompanhe sua série e o que treinar para subir de nível.", items: ["Marcação pelo site ou WhatsApp", "Metas de treino", "Inscrição em torneios"] },
+];
+const STEPS = [
+  ["A arena se cadastra", "Cria a página dela e convida os professores que dão aula lá."],
+  ["Professores abrem horários", "Cada professor monta a agenda por quadra e por dia."],
+  ["Alunos marcam e evoluem", "Marcam pelo site ou WhatsApp, e o professor registra a evolução na ficha."],
+];
+const SKILLS: [string, number][] = [["Saque", 82], ["Voleio", 64], ["Smash", 48], ["Deslocamento", 71], ["Resistência", 55]];
+const PLANS = [
+  { n: "Professor", p: "49", d: "Para o professor que dá aula em uma ou mais arenas.", items: ["Até 60 alunos", "Agenda e marcação pelo WhatsApp", "Ficha e ranking dos alunos"], hot: false },
+  { n: "Arena", p: "199", d: "Para a arena que quer organizar professores, alunos e eventos.", items: ["Professores ilimitados", "Página da arena", "Torneios internos com chaveamento", "Tudo do plano Professor"], hot: true },
+  { n: "Arena+", p: "349", d: "Para arenas que organizam campeonatos regionais.", items: ["Torneios regionais entre arenas", "Inscrições e pagamentos online", "Relatórios da arena", "Tudo do plano Arena"], hot: false },
+];
+const FAQ = [
+  ["Os alunos precisam baixar algum aplicativo?", "Não. O aluno marca a aula pelo site, no navegador do celular, ou pelo botão de WhatsApp com a mensagem já pronta."],
+  ["Quem pode participar dos torneios?", "Só alunos de arenas cadastradas na plataforma. Cada arena cria os torneios dela, e o plano Arena+ libera campeonatos regionais entre arenas."],
+  ["Como funciona o ranking por série?", "O professor coloca cada aluno em uma série (A, B, C ou Iniciante) e registra as avaliações. O aluno sobe de série quando bate as metas da ficha."],
+  ["Posso testar antes de assinar?", "Sim. Fale com a gente no WhatsApp para montar sua arena com 30 dias grátis."],
+];
 
-/** Pane always opens light, then follows the page's `dark` class only when it changes. */
-function usePageDark() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const html = document.documentElement;
-    let last = html.classList.contains("dark");
-    const mo = new MutationObserver(() => {
-      const now = html.classList.contains("dark");
-      if (now !== last) { last = now; setDark(now); }
-    });
-    mo.observe(html, { attributes: true, attributeFilter: ["class"] });
-    return () => mo.disconnect();
-  }, []);
-  return dark;
-}
-
-export default function Demo(props: Partial<typeof settings> = {}) {
-  const s = { ...settings, ...props };
-  const dark = usePageDark();
-  const wallpaper = WALLPAPERS.find((w) => w === s.wallpaper) ?? "ash";
-  const glass = GLASS.find((g) => g === s.glass) ?? "tinted";
+function Court() {
   return (
-    <div className="min-h-screen w-full">
-      <PaneDashboard workspace={s.workspace} userName={s.userName} userRole={s.userRole} accent={s.accent} wallpaper={wallpaper}
-        glass={glass} solid={s.solid} theme={dark ? "dark" : "light"} images={AVATARS} />
-    </div>
+    <svg viewBox="0 0 640 460" className="h-full w-full" role="img" aria-label="Quadra de beach tennis na areia, com rede, mar e sol">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd9a8" /><stop offset="1" stopColor="#ffb98a" /></linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1a6f8c" /><stop offset="1" stopColor="#0b3d52" /></linearGradient>
+        <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f7e6c4" /><stop offset="1" stopColor="#e9cf9c" /></linearGradient>
+      </defs>
+      <rect width="640" height="200" fill="url(#sky)" />
+      <circle cx="470" cy="150" r="62" fill="#ff6b2c" />
+      <circle cx="470" cy="150" r="62" fill="#fff" opacity=".18" />
+      <rect y="170" width="640" height="70" fill="url(#sea)" />
+      <path d="M0 196q40-6 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0" stroke="#fff" strokeOpacity=".35" strokeWidth="3" fill="none" />
+      <path d="M0 232h640v228H0z" fill="url(#sand)" />
+      <path d="M150 260h340l110 180H40z" fill="#f2dcae" stroke="#0b3d52" strokeOpacity=".55" strokeWidth="5" strokeLinejoin="round" />
+      <path d="M320 260v180" stroke="#0b3d52" strokeOpacity=".25" strokeWidth="3" strokeDasharray="8 10" />
+      <ellipse cx="320" cy="356" rx="250" ry="10" fill="#c9a66b" opacity=".45" />
+      <rect x="66" y="270" width="9" height="90" rx="4" fill="#0b3d52" />
+      <rect x="565" y="270" width="9" height="90" rx="4" fill="#0b3d52" />
+      <path d="M75 280h490v44H75z" fill="#fff" opacity=".55" />
+      <path d="M75 280h490" stroke="#ff6b2c" strokeWidth="6" strokeLinecap="round" />
+      <g stroke="#0b3d52" strokeOpacity=".4" strokeWidth="1.5">
+        {Array.from({ length: 20 }, (_, i) => <path key={i} d={`M${100 + i * 24} 282v42`} />)}
+        <path d="M75 302h490" />
+      </g>
+      <path d="M140 250q170-210 330-40" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
+      <circle cx="470" cy="210" r="13" fill="#e8ff3c" stroke="#b6c91a" strokeWidth="2" />
+      <g transform="translate(118 368) rotate(-28)">
+        <rect x="-8" y="30" width="16" height="44" rx="6" fill="#0b3d52" />
+        <ellipse cx="0" cy="0" rx="40" ry="46" fill="#ff6b2c" />
+        <ellipse cx="0" cy="0" rx="40" ry="46" fill="none" stroke="#0b3d52" strokeWidth="5" />
+        {[-18, 0, 18].map((x) => [-20, 0, 20].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="4" fill="#0b3d52" opacity=".55" />))}
+      </g>
+    </svg>
   );
 }
 
+export default function Home() {
+  return (
+    <main className="bg-[#fbf3e2] text-[#132a33] [font-family:Inter,system-ui,sans-serif]">
+      <header className="bg-[#0b3d52] text-white">
+        <nav className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
+          <a href="#" className="mr-auto text-xl font-extrabold tracking-tight [font-family:Archivo,system-ui,sans-serif]">Areia<span className="text-[#ff8a50]">Pro</span></a>
+          <a href="#para-quem" className="text-[15px] text-white/80 hover:text-white">Para quem</a>
+          <a href="#torneios" className="text-[15px] text-white/80 hover:text-white">Torneios</a>
+          <a href="#planos" className="text-[15px] text-white/80 hover:text-white">Planos</a>
+          <a href="/painel" className="rounded-full bg-white/12 px-4 py-2 text-[15px] font-semibold hover:bg-white/20">Ver o painel</a>
+        </nav>
+      </header>
+
+      <section className="bg-[#0b3d52] pb-14 text-white">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-5 pt-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div>
+            <h1 className="text-[clamp(36px,5vw,56px)] leading-[1.04] font-extrabold tracking-tight text-balance [font-family:Archivo,system-ui,sans-serif]">Sua arena de beach tennis organizada do saque ao pódio.</h1>
+            <p className="mt-5 max-w-[34rem] text-[17px] text-white/80">Aulas marcadas pelo site ou WhatsApp, ficha de evolução de cada aluno, ranking por série e torneios entre arenas. Tudo em um painel só, para arenas, professores e alunos.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={WHATS} className="inline-flex h-12 items-center rounded-full bg-[#ff6b2c] px-6 font-semibold text-white shadow-[0_10px_30px_-10px_#ff6b2c] hover:bg-[#ff7d45]">Falar no WhatsApp</a>
+              <a href="/painel" className="inline-flex h-12 items-center rounded-full bg-white px-6 font-semibold text-[#0b3d52] hover:bg-white/90">Ver o painel</a>
+            </div>
+            <p className="mt-4 text-sm text-white/60">30 dias grátis para a sua arena testar.</p>
+          </div>
+          <div className="relative aspect-[640/460] overflow-hidden rounded-[28px] shadow-[0_30px_80px_-30px_rgb(0_0_0/.6)] ring-1 ring-white/15">
+            <Court />
+            <div className="absolute right-3 bottom-3 w-[min(250px,52%)] rounded-2xl bg-white/90 p-3.5 text-[#132a33] shadow-xl backdrop-blur">
+              <p className="text-xs font-semibold text-[#0b3d52]/70">Próxima aula · 14:00</p>
+              <p className="mt-0.5 text-[15px] font-bold leading-tight">Treino da Série B</p>
+              <p className="mt-1 text-xs text-[#132a33]/70">Quadra 1 · 4 alunos confirmados</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="para-quem" className="px-5 py-16">
+        <div className="mx-auto max-w-[1200px]">
+          <h2 className="max-w-[40rem] text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-extrabold tracking-tight text-balance [font-family:Archivo,system-ui,sans-serif]">Feito para quem vive a quadra todos os dias</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {AUDIENCE.map((a, i) => (
+              <article key={a.t} className="rounded-3xl bg-white p-6 shadow-[0_1px_0_#e9d8b4,0_12px_30px_-20px_#9b7a3c]">
+                <span className="grid size-11 place-items-center rounded-2xl text-lg font-extrabold text-white" style={{ background: ["#ff6b2c", "#0b3d52", "#1a8c6f"][i] }}>{i + 1}</span>
+                <h3 className="mt-4 text-xl font-bold">{a.t}</h3>
+                <p className="mt-2 text-[15.5px] text-[#132a33]/75">{a.d}</p>
+                <ul className="mt-4 grid gap-2 text-[15px]">
+                  {a.items.map((it) => <li key={it} className="flex gap-2"><span className="text-[#ff6b2c]" aria-hidden="true">●</span>{it}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#f4e4c1] px-5 py-16">
+        <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-2">
+          <div>
+            <h2 className="text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-extrabold tracking-tight [font-family:Archivo,system-ui,sans-serif]">Como funciona</h2>
+            <ol className="mt-8 grid gap-6">
+              {STEPS.map(([t, d], i) => (
+                <li key={t} className="grid grid-cols-[auto_1fr] gap-4">
+                  <span className="grid size-10 place-items-center rounded-full bg-[#0b3d52] font-bold text-white">{i + 1}</span>
+                  <div><h3 className="text-lg font-bold">{t}</h3><p className="mt-1 text-[15.5px] text-[#132a33]/75">{d}</p></div>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="rounded-3xl bg-white p-6 shadow-[0_12px_30px_-20px_#9b7a3c]">
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-sm text-[#132a33]/60">Ficha do aluno</p><p className="text-lg font-bold">Otávio Mendes</p></div>
+              <span className="rounded-full bg-[#ff6b2c]/12 px-3 py-1 text-sm font-bold text-[#c2410c]">Série B → A</span>
+            </div>
+            <ul className="mt-5 grid gap-3.5">
+              {SKILLS.map(([s, v]) => (
+                <li key={s} className="grid gap-1.5">
+                  <div className="flex justify-between text-[15px]"><span>{s}</span><b className="tabular-nums">{v}</b></div>
+                  <span className="block h-2.5 overflow-hidden rounded-full bg-[#f4e4c1]"><span className="block h-full rounded-full" style={{ width: `${v}%`, background: v < 60 ? "#ff6b2c" : "#0b3d52" }} /></span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-5 rounded-2xl bg-[#fbf3e2] p-3.5 text-[15px]"><b>Para subir:</b> smash de fundo e resistência em 3 sets. Próxima avaliação em 12 dias.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="torneios" className="bg-[#0b3d52] px-5 py-16 text-white">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div>
+            <h2 className="text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-extrabold tracking-tight text-balance [font-family:Archivo,system-ui,sans-serif]">Torneios da arena e regionais, sem planilha</h2>
+            <p className="mt-4 text-[17px] text-white/80">Crie o torneio, abra as categorias e receba as inscrições das duplas. O chaveamento sai pronto e os resultados aparecem para todo mundo. Só alunos de arenas cadastradas podem jogar.</p>
+            <ul className="mt-6 grid gap-2 text-[15.5px] text-white/90">
+              {["Categorias por série e mista", "Inscrição de duplas com limite de vagas", "Chaveamento e placar ao vivo", "Campeonatos regionais entre arenas"].map((x) => <li key={x} className="flex gap-2"><span className="text-[#ff8a50]" aria-hidden="true">●</span>{x}</li>)}
+            </ul>
+          </div>
+          <div className="overflow-x-auto rounded-3xl bg-white/6 p-5 ring-1 ring-white/12">
+            <p className="text-sm text-white/60">Regional Litoral Norte · Série A</p>
+            <div className="mt-3 grid min-w-[440px] grid-cols-3 gap-3 text-[14px]">
+              {[[["Nina / Rafa", "6"], ["Kauã / Bia", "3"], ["Marcos / Diego", "4"], ["Elisa / Júlia", "6"]], [["Nina / Rafa", "6"], ["Elisa / Júlia", "4"]], [["Nina / Rafa", "–"], ["A definir", "–"]]].map((col, r) => (
+                <div key={r} className="flex flex-col justify-around gap-3">
+                  <p className="text-xs font-bold tracking-wider text-white/50 uppercase">{["Quartas", "Semifinal", "Final"][r]}</p>
+                  {Array.from({ length: col.length / 2 }, (_, m) => (
+                    <div key={m} className="overflow-hidden rounded-xl bg-white/10">
+                      {col.slice(m * 2, m * 2 + 2).map(([n, s], k) => (
+                        <div key={k} className="flex justify-between gap-2 px-3 py-1.5 odd:border-b odd:border-white/10"><span className="truncate">{n}</span><b className="tabular-nums">{s}</b></div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="planos" className="px-5 py-16">
+        <div className="mx-auto max-w-[1200px]">
+          <h2 className="text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-extrabold tracking-tight [font-family:Archivo,system-ui,sans-serif]">Planos</h2>
+          <p className="mt-2 text-[15.5px] text-[#132a33]/70">Mensal, sem fidelidade. Valores de exemplo, ainda em definição.</p>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {PLANS.map((p) => (
+              <article key={p.n} className={`flex flex-col rounded-3xl p-6 ${p.hot ? "bg-[#ff6b2c] text-white shadow-[0_20px_50px_-20px_#ff6b2c]" : "bg-white shadow-[0_12px_30px_-20px_#9b7a3c]"}`}>
+                <div className="flex items-center justify-between"><h3 className="text-xl font-bold">{p.n}</h3>{p.hot && <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">Mais escolhido</span>}</div>
+                <p className={`mt-2 text-[15px] ${p.hot ? "text-white/85" : "text-[#132a33]/70"}`}>{p.d}</p>
+                <p className="mt-5 whitespace-nowrap"><span className="text-[44px] leading-none font-extrabold [font-family:Archivo,system-ui,sans-serif]">R$ {p.p}</span><span className={p.hot ? "text-white/80" : "text-[#132a33]/60"}> /mês</span></p>
+                <ul className="mt-5 grid flex-1 content-start gap-2 text-[15px]">
+                  {p.items.map((it) => <li key={it} className="flex gap-2"><span aria-hidden="true">✓</span>{it}</li>)}
+                </ul>
+                <a href={WHATS} className={`mt-6 inline-flex h-12 items-center justify-center rounded-full font-semibold ${p.hot ? "bg-white text-[#c2410c] hover:bg-white/90" : "bg-[#0b3d52] text-white hover:bg-[#0f4d67]"}`}>Começar 30 dias grátis</a>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#f4e4c1] px-5 py-16">
+        <div className="mx-auto max-w-[820px]">
+          <h2 className="text-[clamp(28px,3.4vw,40px)] leading-[1.08] font-extrabold tracking-tight [font-family:Archivo,system-ui,sans-serif]">Perguntas frequentes</h2>
+          <div className="mt-6 grid gap-3">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group rounded-2xl bg-white px-5 py-4">
+                <summary className="cursor-pointer list-none text-[16.5px] font-semibold marker:hidden">{q}<span className="float-right text-[#ff6b2c] group-open:rotate-45" aria-hidden="true">+</span></summary>
+                <p className="mt-2 text-[15.5px] text-[#132a33]/75">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#ff6b2c] px-5 py-14 text-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6">
+          <h2 className="max-w-[36rem] text-[clamp(26px,3vw,36px)] leading-[1.1] font-extrabold tracking-tight text-balance [font-family:Archivo,system-ui,sans-serif]">Coloque sua arena na Areia Pro e comece a temporada organizado.</h2>
+          <a href={WHATS} className="inline-flex h-12 items-center rounded-full bg-white px-6 font-semibold text-[#c2410c] hover:bg-white/90">Falar no WhatsApp</a>
+        </div>
+      </section>
+
+      <footer className="bg-[#0b3d52] px-5 py-8 text-sm text-white/60">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-3"><span>Areia Pro · Plataforma de beach tennis</span><a href="/painel" className="hover:text-white">Entrar no painel</a></div>
+      </footer>
+    </main>
+  );
+}
