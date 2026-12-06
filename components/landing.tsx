@@ -3,7 +3,7 @@
    IDEA: the sales page behaves like walking onto the court: the scene comes alive, the plan of the arena fills in as you scroll.
    PICTURE: a living court scene at sunset (moving sea, drifting ball, slow zoom) and a top-down plan of four courts.
    COLOUR: night #0a1016, sand #e8d3a6, sunset orange #ff6b2c.
-   TYPE/LAYOUT: Instrument Serif titles with italic accents, Inter body; full-bleed bands, content up to 1200px.
+   TYPE/LAYOUT: Inter throughout, semibold tight titles; full-bleed bands, content up to 1200px.
    Effects (from the reel): Lenis smooth scroll, mask text reveal, living hero, pinned scrollytelling, native view transitions. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -14,7 +14,7 @@ import { ArrowRight, MapPin, Trophy, Users, X } from "lucide-react";
 // shortcut: no phone number yet, wa.me without one lets the visitor pick a contact; add the number before launch.
 const WHATS = "https://wa.me/?text=" + encodeURIComponent("Olá! Quero conhecer a Areia Pro para a minha arena.");
 const EASE = [0.22, 1, 0.36, 1] as const;
-const serif = "[font-family:'Instrument_Serif',Georgia,serif]";
+const display = "font-semibold tracking-[-0.035em]";
 
 /* ------------------------------------------------------------ 1. smooth scroll with inertia */
 function useSmoothScroll(off: boolean) {
@@ -89,8 +89,8 @@ function Hero() {
           <motion.p className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm text-white/85 backdrop-blur" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}>
             <span className="size-2 rounded-full bg-[#ff6b2c]" />Plataforma para arenas de beach tennis
           </motion.p>
-          <Reveal as="h1" delay={0.3} className={`${serif} text-[clamp(48px,7.4vw,104px)] leading-[0.95] tracking-[-0.02em] text-white`}
-            lines={["Sua arena com", <><em className="text-[#ffb070]">jogo</em> próprio.</>]} />
+          <Reveal as="h1" delay={0.3} className={`${display} text-[clamp(44px,6.6vw,88px)] leading-[0.98] text-white`}
+            lines={["Sua arena com", <><em className="not-italic text-[#ffb070]">jogo</em> próprio.</>]} />
           <motion.p className="mt-6 max-w-[34rem] text-[17px] leading-relaxed text-white/75" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.75 }}>
             Aulas marcadas pelo site ou WhatsApp, ficha de evolução de cada aluno, ranking por série e torneios entre arenas. Tudo no mesmo painel.
           </motion.p>
@@ -101,7 +101,7 @@ function Hero() {
         </div>
         <motion.div className="hidden justify-self-end rounded-2xl border border-white/15 bg-black/35 p-4 text-white backdrop-blur-md md:block" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 1.1 }}>
           <p className="text-xs text-white/60">Próxima aula · hoje, 18:30</p>
-          <p className={`${serif} mt-1 text-2xl`}>Treino da Série A</p>
+          <p className={`${display} mt-1 text-2xl`}>Treino da Série A</p>
           <p className="mt-1 text-sm text-white/70">Quadra 2 · 4 alunos confirmados</p>
         </motion.div>
       </motion.div>
@@ -140,7 +140,7 @@ function CourtPlan({ step }: { step: number }) {
       <g style={on(3)}>
         <rect x="150" y="235" width="300" height="130" rx="18" fill="#0a1016" stroke="#ff6b2c" strokeWidth="2" />
         <text x="300" y="275" textAnchor="middle" fill="#e8d3a6" fontSize="16" fontFamily="Inter, sans-serif">Torneio de Verão · Série A</text>
-        <text x="300" y="318" textAnchor="middle" fill="#fff" fontSize="30" fontFamily="'Instrument Serif', Georgia, serif">Final às 17:00</text>
+        <text x="300" y="318" textAnchor="middle" fill="#fff" fontSize="30" fontFamily="Inter, sans-serif" fontWeight="700">Final às 17:00</text>
         <text x="300" y="347" textAnchor="middle" fill="#ffb070" fontSize="14" fontFamily="Inter, sans-serif">16 duplas · Quadra central</text>
       </g>
     </svg>
@@ -163,7 +163,7 @@ function Story() {
             <div className="relative mt-8 min-h-[210px] md:min-h-[260px]">
               {CHAPTERS.map((c, i) => (
                 <div key={c.k} aria-hidden={i !== step} className="absolute inset-0 transition-all duration-700" style={{ opacity: i === step ? 1 : 0, transform: `translateY(${(i - step) * 24}px)`, filter: i === step ? "none" : "blur(4px)" }}>
-                  <h2 className={`${serif} text-[clamp(36px,4.6vw,60px)] leading-[1] text-white`}>{c.t}</h2>
+                  <h2 className={`${display} text-[clamp(36px,4.6vw,60px)] leading-[1] text-white`}>{c.t}</h2>
                   <p className="mt-4 max-w-[30rem] text-[17px] leading-relaxed text-white/70">{c.d}</p>
                 </div>
               ))}
@@ -217,7 +217,7 @@ function Tournaments() {
   return (
     <section id="torneios" className="bg-[#0a1016] px-5 py-24 md:py-32">
       <div className="mx-auto max-w-[1200px]">
-        <Reveal className={`${serif} max-w-[46rem] text-[clamp(38px,5vw,68px)] leading-[1] text-white`} lines={["Torneios que a arena", <>organiza <em className="text-[#ffb070]">sem planilha</em>.</>]} />
+        <Reveal className={`${display} max-w-[46rem] text-[clamp(38px,5vw,68px)] leading-[1] text-white`} lines={["Torneios que a arena", <>organiza <em className="not-italic text-[#ffb070]">sem planilha</em>.</>]} />
         <p className="mt-5 max-w-[36rem] text-[17px] text-white/65">Toque em um torneio. Categorias, duplas inscritas, chaveamento e placar ficam no painel, abertos só para alunos de arenas cadastradas.</p>
         <ul className="mt-12 grid gap-5 md:grid-cols-3">
           {TOURNS.map((x) => (
@@ -226,7 +226,7 @@ function Tournaments() {
                 <div className="aspect-[16/10] overflow-hidden rounded-2xl" style={vt(x.id, "img", open !== x.id)}>
                   <div className="h-full w-full transition duration-700 group-hover:scale-105"><TournArt t={x} /></div>
                 </div>
-                <h3 className={`${serif} mt-4 text-3xl text-white`} style={vt(x.id, "title", open !== x.id)}>{x.n}</h3>
+                <h3 className={`${display} mt-4 text-3xl text-white`} style={vt(x.id, "title", open !== x.id)}>{x.n}</h3>
                 <p className="mt-1 text-sm text-white/55">{x.when} · {x.where}</p>
               </button>
             </li>
@@ -241,7 +241,7 @@ function Tournaments() {
               <button type="button" onClick={() => swap(null)} aria-label="Fechar" className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60"><X className="size-5" /></button>
             </div>
             <div className="p-6 md:p-8">
-              <h3 className={`${serif} text-4xl md:text-5xl`} style={vt(t.id, "title", true)}>{t.n}</h3>
+              <h3 className={`${display} text-4xl md:text-5xl`} style={vt(t.id, "title", true)}>{t.n}</h3>
               <p className="mt-3 max-w-[34rem] text-[16.5px] text-white/70">{t.d}</p>
               <ul className="mt-6 flex flex-wrap gap-2 text-sm">
                 {[[MapPin, t.where], [Trophy, t.cats], [Users, t.pairs]].map(([I, s]) => { const Icon = I as typeof MapPin; return <li key={s as string} className="inline-flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5"><Icon className="size-4 text-[#ffb070]" />{s as string}</li>; })}
@@ -300,11 +300,11 @@ export default function Landing() {
 
       <section className="px-5 py-24 md:py-36">
         <div className="mx-auto max-w-[1200px]">
-          <Reveal className={`${serif} text-[clamp(36px,5.6vw,80px)] leading-[1.02] text-[#e8d3a6]`}
-            lines={["Do primeiro saque", <>ao <em className="text-[#ff6b2c]">pódio</em>, a arena inteira</>, "em um painel só."]} />
+          <Reveal className={`${display} text-[clamp(36px,5.6vw,80px)] leading-[1.02] text-[#e8d3a6]`}
+            lines={["Do primeiro saque", <>ao <em className="not-italic text-[#ff6b2c]">pódio</em>, a arena inteira</>, "em um painel só."]} />
           <div className="mt-14 grid gap-px overflow-hidden rounded-3xl bg-white/10 md:grid-cols-3">
             {[["Arenas", "Página própria, professores vinculados e torneios da arena e regionais."], ["Professores", "Agenda por quadra, ficha técnica de cada aluno e ranking por série."], ["Alunos", "Marcação pelo site ou WhatsApp, metas de treino e inscrição em torneios."]].map(([k, d]) => (
-              <div key={k} className="bg-[#0a1016] p-7"><h3 className={`${serif} text-3xl`}>{k}</h3><p className="mt-2 text-[15.5px] text-white/65">{d}</p></div>
+              <div key={k} className="bg-[#0a1016] p-7"><h3 className={`${display} text-3xl`}>{k}</h3><p className="mt-2 text-[15.5px] text-white/65">{d}</p></div>
             ))}
           </div>
         </div>
@@ -315,14 +315,14 @@ export default function Landing() {
 
       <section id="planos" className="bg-[#e8d3a6] px-5 py-24 text-[#0a1016] md:py-32">
         <div className="mx-auto max-w-[1200px]">
-          <Reveal className={`${serif} text-[clamp(38px,5vw,68px)] leading-[1]`} lines={["Planos"]} />
+          <Reveal className={`${display} text-[clamp(38px,5vw,68px)] leading-[1]`} lines={["Planos"]} />
           <p className="mt-3 text-[15.5px] text-[#0a1016]/65">Mensal, sem fidelidade. Valores de exemplo, ainda em definição.</p>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {PLANS.map((p) => (
               <article key={p.n} className={`flex flex-col rounded-3xl p-7 ${p.hot ? "bg-[#0a1016] text-white" : "bg-[#f6ead3]"}`}>
-                <div className="flex items-center justify-between"><h3 className={`${serif} text-3xl`}>{p.n}</h3>{p.hot && <span className="rounded-full bg-[#ff6b2c] px-3 py-1 text-xs font-bold text-white">Mais escolhido</span>}</div>
+                <div className="flex items-center justify-between"><h3 className={`${display} text-3xl`}>{p.n}</h3>{p.hot && <span className="rounded-full bg-[#ff6b2c] px-3 py-1 text-xs font-bold text-white">Mais escolhido</span>}</div>
                 <p className={`mt-2 text-[15px] ${p.hot ? "text-white/70" : "text-[#0a1016]/65"}`}>{p.d}</p>
-                <p className="mt-6 whitespace-nowrap"><span className={`${serif} text-6xl`}>R$ {p.p}</span><span className={p.hot ? "text-white/60" : "text-[#0a1016]/55"}> /mês</span></p>
+                <p className="mt-6 whitespace-nowrap"><span className={`${display} text-6xl`}>R$ {p.p}</span><span className={p.hot ? "text-white/60" : "text-[#0a1016]/55"}> /mês</span></p>
                 <ul className="mt-6 grid flex-1 content-start gap-2 text-[15px]">{p.items.map((it) => <li key={it} className="flex gap-2"><span className="text-[#ff6b2c]" aria-hidden="true">✓</span>{it}</li>)}</ul>
                 <a href={WHATS} className={`mt-7 inline-flex h-12 items-center justify-center rounded-full font-semibold ${p.hot ? "bg-[#ff6b2c] text-white hover:bg-[#ff7d45]" : "bg-[#0a1016] text-white hover:bg-[#1a2430]"}`}>Começar 30 dias grátis</a>
               </article>
@@ -333,7 +333,7 @@ export default function Landing() {
 
       <section className="px-5 py-24">
         <div className="mx-auto max-w-[820px]">
-          <Reveal className={`${serif} text-[clamp(36px,4.4vw,56px)] leading-[1]`} lines={["Perguntas frequentes"]} />
+          <Reveal className={`${display} text-[clamp(36px,4.4vw,56px)] leading-[1]`} lines={["Perguntas frequentes"]} />
           <div className="mt-8 divide-y divide-white/10 border-y border-white/10">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group py-5">
@@ -347,7 +347,7 @@ export default function Landing() {
 
       <section className="px-5 pb-24">
         <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-8 rounded-[32px] bg-[#ff6b2c] p-8 md:flex-row md:items-end md:justify-between md:p-14">
-          <Reveal className={`${serif} max-w-[40rem] text-[clamp(34px,4.6vw,64px)] leading-[1]`} lines={["Coloque sua arena", "na Areia Pro."]} />
+          <Reveal className={`${display} max-w-[40rem] text-[clamp(34px,4.6vw,64px)] leading-[1]`} lines={["Coloque sua arena", "na Areia Pro."]} />
           <a href={WHATS} className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-[#0a1016] px-6 font-semibold hover:bg-[#1a2430]">Falar no WhatsApp <ArrowRight className="size-4" /></a>
         </div>
       </section>
