@@ -292,7 +292,7 @@ export default function Landing() {
           <a href="#como-funciona" className="hidden text-sm text-white/70 hover:text-white sm:inline">Como funciona</a>
           <a href="#torneios" className="hidden text-sm text-white/70 hover:text-white sm:inline">Torneios</a>
           <a href="#planos" className="hidden text-sm text-white/70 hover:text-white sm:inline">Planos</a>
-          <a href="/painel" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0a1016] hover:bg-white/90">Entrar</a>
+          <a href="/entrar" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0a1016] hover:bg-white/90">Entrar</a>
         </nav>
       </header>
 
