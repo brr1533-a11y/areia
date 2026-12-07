@@ -9,6 +9,7 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 - `/cadastro`, `/entrar`, `/conta` cadastro, login e minha conta (arena, professor ou aluno)
 - `/convite/<código>` convite da arena para um professor
 - `/arena/<nome>` e `/professor/<nome>` páginas públicas
+- `/agenda` agenda do professor: abre horários, confirma ou recusa pedidos e inclui alunos que marcaram pelo WhatsApp. O aluno marca na página do professor e acompanha em `/conta` (Minhas aulas)
 
 ## Banco de dados
 

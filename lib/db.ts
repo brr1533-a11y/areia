@@ -32,6 +32,29 @@ create table if not exists convites (
   arena_id int not null references usuarios(id) on delete cascade,
   criado timestamptz not null default now()
 );
+create table if not exists horarios (
+  id serial primary key,
+  professor_id int not null references usuarios(id) on delete cascade,
+  arena_id int not null references usuarios(id) on delete cascade,
+  inicio timestamptz not null,
+  duracao int not null check (duracao between 15 and 240),
+  quadra int not null default 1,
+  tipo text not null check (tipo in ('particular', 'grupo', 'experimental')),
+  vagas int not null check (vagas between 1 and 12),
+  criado timestamptz not null default now()
+);
+create index if not exists horarios_prof_inicio on horarios (professor_id, inicio);
+create table if not exists reservas (
+  id serial primary key,
+  horario_id int not null references horarios(id) on delete cascade,
+  aluno_id int references usuarios(id) on delete cascade,
+  nome_avulso text,
+  status text not null check (status in ('pendente', 'confirmada', 'recusada', 'cancelada')),
+  origem text not null check (origem in ('site', 'whatsapp')),
+  criado timestamptz not null default now(),
+  check (aluno_id is not null or nome_avulso is not null)
+);
+create unique index if not exists reservas_um_por_aluno on reservas (horario_id, aluno_id) where aluno_id is not null;
 create table if not exists sessoes (
   token text primary key,
   usuario_id int not null references usuarios(id) on delete cascade,
@@ -42,4 +65,21 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurada");
   await (g.ready ??= pool.query(SCHEMA).catch((e) => { g.ready = undefined; throw e; }));
   return (await pool.query(text, params)).rows as T[];
+}
+
+/** Runs fn inside one transaction on one connection; rolls back if fn throws. */
+export async function tx<T>(fn: (q: <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>): Promise<T> {
+  await sql("select 1");
+  const c = await pool.connect();
+  try {
+    await c.query("begin");
+    const out = await fn(async (text, params = []) => (await c.query(text, params)).rows);
+    await c.query("commit");
+    return out;
+  } catch (e) {
+    await c.query("rollback");
+    throw e;
+  } finally {
+    c.release();
+  }
 }

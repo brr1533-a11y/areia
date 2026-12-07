@@ -18,3 +18,18 @@ test("emailValido", () => {
   assert.ok(emailValido("a@b.co"));
   assert.ok(!emailValido("a@b"));
 });
+import { inicioBR, horaBR, diaBR } from "./validar.ts";
+test("inicioBR", () => {
+  assert.equal(inicioBR("2026-12-10", "18:30")?.toISOString(), "2026-12-10T21:30:00.000Z");
+  assert.equal(inicioBR("10/12/2026", "18:30"), null);
+  assert.equal(inicioBR("2026-12-10", "25:00"), null);
+  const d = inicioBR("2026-12-10", "07:05")!;
+  assert.equal(horaBR(d), "07:05");
+  assert.match(diaBR(d), /10 de dez/);
+});
+
+test("diaBR e horaBR mostram o horário de Brasília", () => {
+  const d = inicioBR("2026-12-08", "18:00")!;
+  assert.equal(horaBR(d), "18:00");
+  assert.match(diaBR(d), /^Ter\., 8 de dez/);
+});

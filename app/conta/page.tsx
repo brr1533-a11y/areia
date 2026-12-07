@@ -4,6 +4,8 @@ import { gerarConvite, removerProfessor, salvarPerfil, sair } from "@/app/acoes"
 import { Aviso, Campo, Shell, btn, btnGhost, card, input, whatsBonito } from "@/components/conta-ui";
 import { PAPEL_NOME, exigirUsuario } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { cancelarReserva } from "@/app/agenda-acoes";
+import { diaBR, horaBR } from "@/lib/validar";
 
 export const metadata: Metadata = { title: "Minha conta · Areia Pro" };
 type Item = { id: number; nome: string; slug: string; cidade: string };
@@ -16,6 +18,10 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
   const publica = u.papel === "aluno" ? null : `/${u.papel}/${u.slug}`;
   const professores = u.papel === "arena" ? await sql<Item>("select u.id, u.nome, u.slug, u.cidade from vinculos v join usuarios u on u.id = v.professor_id where v.arena_id = $1 order by u.nome", [u.id]) : [];
   const minhasArenas = u.papel === "professor" ? await sql<Item>("select u.id, u.nome, u.slug, u.cidade from vinculos v join usuarios u on u.id = v.arena_id where v.professor_id = $1 order by u.nome", [u.id]) : [];
+  const aulas = u.papel === "aluno" ? await sql<{ id: number; status: string; inicio: Date; duracao: number; arena: string; professor: string; prof_slug: string }>(
+    `select r.id, r.status, h.inicio, h.duracao, a.nome as arena, p.nome as professor, p.slug as prof_slug
+     from reservas r join horarios h on h.id = r.horario_id join usuarios a on a.id = h.arena_id join usuarios p on p.id = h.professor_id
+     where r.aluno_id = $1 and h.inicio > now() - interval '3 hours' and r.status in ('pendente', 'confirmada', 'recusada') order by h.inicio limit 50`, [u.id]) : [];
   const arenas = u.papel === "aluno" ? await sql<Item>("select id, nome, slug, cidade from usuarios where papel = 'arena' order by nome") : [];
   return (
     <Shell largura="max-w-[760px]">
@@ -26,11 +32,31 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
         </div>
         <div className="flex flex-wrap gap-2">
           {publica && <a href={publica} className={btnGhost}>Ver minha página</a>}
-          <a href="/painel" className={btnGhost}>Painel</a>
+          {u.papel === "professor" ? <a href="/agenda" className={btnGhost}>Agenda</a> : <a href="/painel" className={btnGhost}>Painel</a>}
           <form action={sair}><button className={btnGhost}>Sair</button></form>
         </div>
       </div>
       <div className="mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
+
+      {u.papel === "aluno" && (
+        <section id="aulas" className={`${card} mt-6 scroll-mt-6`}>
+          <h2 className="text-xl font-semibold">Minhas aulas</h2>
+          {aulas.length ? (
+            <ul className="mt-4 divide-y divide-white/10">
+              {aulas.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <span className="mr-auto">
+                    <b className="font-medium">{diaBR(a.inicio)} · {horaBR(a.inicio)}</b>
+                    <span className="block text-sm text-white/50">com <a href={`/professor/${a.prof_slug}`} className="underline">{a.professor}</a> · {a.arena} · {a.duracao} min</span>
+                  </span>
+                  <span className={`rounded-full px-3 py-1 text-xs ${a.status === "confirmada" ? "bg-emerald-500/15 text-emerald-200" : a.status === "pendente" ? "bg-amber-400/15 text-amber-200" : "bg-red-500/15 text-red-200"}`}>{a.status === "confirmada" ? "Confirmada" : a.status === "pendente" ? "Esperando o professor" : "Recusada"}</span>
+                  {a.status !== "recusada" && <form action={cancelarReserva}><input type="hidden" name="reserva_id" value={a.id} /><button className="text-sm text-white/55 hover:text-red-300">Cancelar</button></form>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-white/55">Nenhuma aula marcada. Abra a página de um professor da sua arena e escolha um horário livre.</p>}
+        </section>
+      )}
 
       <form action={salvarPerfil} className={`${card} mt-6 grid gap-5`}>
         <h2 className="text-xl font-semibold">Perfil</h2>
