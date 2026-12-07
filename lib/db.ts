@@ -55,6 +55,36 @@ create table if not exists reservas (
   check (aluno_id is not null or nome_avulso is not null)
 );
 create unique index if not exists reservas_um_por_aluno on reservas (horario_id, aluno_id) where aluno_id is not null;
+create table if not exists fichas (
+  aluno_id int primary key references usuarios(id) on delete cascade,
+  serie text not null default 'Iniciante' check (serie in ('A', 'B', 'C', 'D', 'Iniciante')),
+  notas jsonb not null default '{}',
+  fortes text not null default '',
+  melhorar text not null default '',
+  treino text not null default '',
+  professor_id int references usuarios(id) on delete set null,
+  atualizado timestamptz not null default now()
+);
+create table if not exists torneios (
+  id serial primary key,
+  arena_id int not null references usuarios(id) on delete cascade,
+  nome text not null,
+  data date not null,
+  series text[] not null,
+  regional boolean not null default false,
+  descricao text not null default '',
+  criado timestamptz not null default now()
+);
+create table if not exists inscricoes (
+  id serial primary key,
+  torneio_id int not null references torneios(id) on delete cascade,
+  aluno_id int not null references usuarios(id) on delete cascade,
+  parceiro_id int references usuarios(id) on delete set null,
+  serie text not null,
+  colocacao text check (colocacao in ('campeao', 'vice', 'semi', 'participou')),
+  criado timestamptz not null default now(),
+  unique (torneio_id, aluno_id)
+);
 create table if not exists sessoes (
   token text primary key,
   usuario_id int not null references usuarios(id) on delete cascade,

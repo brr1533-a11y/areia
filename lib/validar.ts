@@ -24,3 +24,17 @@ const TZ = "America/Sao_Paulo";
 export const diaBR = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).replace(/^./, (c) => c.toUpperCase());
 export const horaBR = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 export const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+/** "2027-01-08" (a calendar date, no time) to "8 de janeiro de 2027". */
+export const dataBR = (d: string) => new Date(`${d}T12:00:00-03:00`).toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+
+/* Series, student sheet and tournament rules. */
+export const SERIES = ["A", "B", "C", "D", "Iniciante"] as const;
+export type Serie = (typeof SERIES)[number];
+export const nomeSerie = (s: string) => (s === "Iniciante" ? "Iniciante" : `Série ${s}`);
+/** A player may enter their own series or a stronger one (A is the strongest), never a weaker one. */
+export const podeJogar = (serieDoAluno: string, categoria: string) => {
+  const a = SERIES.indexOf(serieDoAluno as Serie), c = SERIES.indexOf(categoria as Serie);
+  return a >= 0 && c >= 0 && c <= a;
+};
+export const FUNDAMENTOS = [["saque", "Saque"], ["devolucao", "Devolução"], ["voleio", "Voleio"], ["smash", "Smash"], ["lob", "Lob"], ["defesa", "Defesa"], ["posicionamento", "Posicionamento"]] as const;
+export const COLOCACOES = { campeao: ["Campeões", 100], vice: ["Vice", 60], semi: ["Semifinal", 35], participou: ["Participou", 10] } as const;

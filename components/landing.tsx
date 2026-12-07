@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 /* VOICE: premium and calm, a night match under the lights at a beach arena.
    IDEA: the sales page behaves like walking onto the court: the scene comes alive, the plan of the arena fills in as you scroll.
    PICTURE: a living court scene at sunset (moving sea, drifting ball, slow zoom) and a top-down plan of four courts.
@@ -12,7 +13,8 @@ import { motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, us
 import { ArrowRight, MapPin, Trophy, Users, X } from "lucide-react";
 
 // shortcut: no phone number yet, wa.me without one lets the visitor pick a contact; add the number before launch.
-const WHATS = "https://wa.me/?text=" + encodeURIComponent("Olá! Quero conhecer a Areia Pro para a minha arena.");
+// Sales WhatsApp: set NEXT_PUBLIC_WHATSAPP (e.g. 5511987654321) on Render; it is read at build time.
+const WHATS = `https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP ?? ""}?text=` + encodeURIComponent("Olá! Quero conhecer a Areia Pro para a minha arena.");
 const EASE = [0.22, 1, 0.36, 1] as const;
 const display = "font-semibold tracking-[-0.035em]";
 
@@ -246,7 +248,7 @@ function Tournaments() {
               <ul className="mt-6 flex flex-wrap gap-2 text-sm">
                 {[[MapPin, t.where], [Trophy, t.cats], [Users, t.pairs]].map(([I, s]) => { const Icon = I as typeof MapPin; return <li key={s as string} className="inline-flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5"><Icon className="size-4 text-[#ffb070]" />{s as string}</li>; })}
               </ul>
-              <a href="/painel" className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-[#ff6b2c] px-6 font-semibold hover:bg-[#ff7d45]">Ver no painel <ArrowRight className="size-4" /></a>
+              <Link href="/torneios" className="mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-[#ff6b2c] px-6 font-semibold hover:bg-[#ff7d45]">Ver torneios <ArrowRight className="size-4" /></Link>
             </div>
           </div>
         </div>
@@ -292,6 +294,7 @@ export default function Landing() {
           <a href="#como-funciona" className="hidden text-sm text-white/70 hover:text-white sm:inline">Como funciona</a>
           <a href="#torneios" className="hidden text-sm text-white/70 hover:text-white sm:inline">Torneios</a>
           <a href="#planos" className="hidden text-sm text-white/70 hover:text-white sm:inline">Planos</a>
+          <a href="/ranking" className="hidden text-sm text-white/70 hover:text-white sm:inline">Ranking</a>
           <a href="/entrar" className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#0a1016] hover:bg-white/90">Entrar</a>
         </nav>
       </header>

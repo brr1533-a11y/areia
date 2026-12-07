@@ -1789,11 +1789,11 @@ function weekEvents(today: Date) {
 }
 
 /** What each upcoming page will hold. */
-const FULL: Record<FullView, { title: (today: Date) => string; sub: (today: Date) => string; step: string; points: string[] }> = {
+const FULL: Record<FullView, { title: (today: Date) => string; sub: (today: Date) => string; step: string; href: string; points: string[] }> = {
   calendar: {
     title: (d) => d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }),
     sub: (d) => { const n = weekEvents(d); return `${n} aula${n === 1 ? "" : "s"} nesta semana`; },
-    step: "Chega no passo 3: agenda de aulas",
+    step: "Abrir a agenda de verdade", href: "/agenda",
     points: [
       "Professor abre os horários livres por quadra e por dia",
       "Aluno marca a aula pelo site ou pelo botão de WhatsApp com mensagem pronta",
@@ -1804,7 +1804,7 @@ const FULL: Record<FullView, { title: (today: Date) => string; sub: (today: Date
   projects: {
     title: () => "Turmas e ranking",
     sub: () => "Séries A, B, C e Iniciantes",
-    step: "Chega no passo 4: ranking e eventos",
+    step: "Ver o ranking e os torneios", href: "/ranking",
     points: [
       "Alunos rankeados por série (A, B, C...) definida pelo professor",
       "Subida e descida de série com base nas avaliações",
@@ -1815,7 +1815,7 @@ const FULL: Record<FullView, { title: (today: Date) => string; sub: (today: Date
   team: {
     title: () => "Alunos",
     sub: () => "12 alunos · 4 turmas",
-    step: "Chega no passo 4: ficha do aluno",
+    step: "Abrir as fichas dos alunos", href: "/alunos",
     points: [
       "Um cartão por aluno com foto, série e próximas aulas",
       "Ficha detalhada: saque, voleio, smash, deslocamento, resistência",
@@ -1991,19 +1991,18 @@ function LockedView({ id, today, reserve }: { id: FullView; today: Date; reserve
     <>
       <Head title={page.title(today)} sub={page.sub(today)} reserve={reserve} />
       <div className="pn-locked">
-        <GlassIn i={0} className="min-w-0 p-3 sm:p-4" label={`${name}, em breve`}>
+        <GlassIn i={0} className="min-w-0 p-3 sm:p-4" label={name}>
           <div className="pn-callout relative overflow-hidden rounded-[24px] p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="grid size-10 flex-none place-items-center rounded-[13px] bg-white/18 shadow-[inset_0_1px_0_rgb(255_255_255/.35)]">
                 <Icon className="size-5" strokeWidth={1.9} aria-hidden="true" />
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-[12.5px] font-semibold tracking-[0.01em]">
-                <Lock className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
-                {page.step}
-              </span>
+              <a href={page.href} className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-[12.5px] font-semibold tracking-[0.01em] hover:bg-white/28">
+                {page.step} →
+              </a>
             </div>
-            <h2 className="pn-display mt-4 text-[26px] leading-[1.12] font-bold tracking-[-0.025em] sm:text-[30px]">O que esta página vai ter</h2>
-            <p className="mt-2 text-[15px] leading-[1.45] text-white/80">{name} está sendo construída. Veja o que vem por aí:</p>
+            <h2 className="pn-display mt-4 text-[26px] leading-[1.12] font-bold tracking-[-0.025em] sm:text-[30px]">Já funciona na sua conta</h2>
+            <p className="mt-2 text-[15px] leading-[1.45] text-white/80">Este painel é um exemplo. {name} de verdade fica na sua conta:</p>
           </div>
           <ul className="m-0 mt-5 grid list-none gap-3.5 px-1.5 pb-2 sm:px-2">
             {page.points.map((pt, i) => (
@@ -2089,7 +2088,7 @@ function TournView({ img, today, reserve, notify }: { img: PaneImages; today: Da
           <StatTile i={1} label="Em andamento"><Count value={TOURNS.filter((x) => x.status === "live").length} /></StatTile>
           <StatTile i={2} label="Duplas inscritas"><Count value={pairsIn} /></StatTile>
         </>}
-        actions={<button type="button" onClick={() => notify("Criar torneio chega no passo 4", "info")} className="pn-ctl pn-btn pn-accent"><Plus aria-hidden="true" />Novo torneio</button>} />
+        actions={<button type="button" onClick={() => window.location.assign("/torneios#novo")} className="pn-ctl pn-btn pn-accent"><Plus aria-hidden="true" />Novo torneio</button>} />
       <div className="grid gap-[var(--pn-gap)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card i={0} title="Calendário" sub="Toque em um torneio para ver os detalhes">
           <ul className="m-0 grid list-none gap-1 p-0">

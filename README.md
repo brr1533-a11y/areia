@@ -10,6 +10,13 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 - `/convite/<código>` convite da arena para um professor
 - `/arena/<nome>` e `/professor/<nome>` páginas públicas
 - `/agenda` agenda do professor: abre horários, confirma ou recusa pedidos e inclui alunos que marcaram pelo WhatsApp. O aluno marca na página do professor e acompanha em `/conta` (Minhas aulas)
+- `/alunos` alunos do professor por série; `/alunos/<id>` ficha do aluno (série, notas por fundamento, o que melhorar). O aluno vê a ficha em `/conta`
+- `/torneios` torneios das arenas (a arena cria; interno só para alunos dela, regional para alunos de qualquer arena cadastrada); `/torneios/<id>` inscrição em dupla e resultados
+- `/ranking` pontos dos torneios dos últimos 12 meses por série (campeões 100, vice 60, semifinal 35, participou 10)
+
+## WhatsApp da página de vendas
+
+No Render, em Environment, crie `NEXT_PUBLIC_WHATSAPP` com o número só com dígitos e o 55 na frente (ex.: `5511987654321`). O Render publica de novo e os botões passam a abrir esse número.
 
 ## Banco de dados
 

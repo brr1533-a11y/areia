@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { gerarConvite, removerProfessor, salvarPerfil, sair } from "@/app/acoes";
@@ -5,6 +6,7 @@ import { Aviso, Campo, Shell, btn, btnGhost, card, input, whatsBonito } from "@/
 import { PAPEL_NOME, exigirUsuario } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { cancelarReserva } from "@/app/agenda-acoes";
+import { FICHA_SQL, FichaVista, type Ficha } from "@/components/ficha";
 import { diaBR, horaBR } from "@/lib/validar";
 
 export const metadata: Metadata = { title: "Minha conta · Areia Pro" };
@@ -22,6 +24,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
     `select r.id, r.status, h.inicio, h.duracao, a.nome as arena, p.nome as professor, p.slug as prof_slug
      from reservas r join horarios h on h.id = r.horario_id join usuarios a on a.id = h.arena_id join usuarios p on p.id = h.professor_id
      where r.aluno_id = $1 and h.inicio > now() - interval '3 hours' and r.status in ('pendente', 'confirmada', 'recusada') order by h.inicio limit 50`, [u.id]) : [];
+  const [ficha] = u.papel === "aluno" ? await sql<Ficha>(FICHA_SQL, [u.id]) : [];
   const arenas = u.papel === "aluno" ? await sql<Item>("select id, nome, slug, cidade from usuarios where papel = 'arena' order by nome") : [];
   return (
     <Shell largura="max-w-[760px]">
@@ -32,7 +35,9 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
         </div>
         <div className="flex flex-wrap gap-2">
           {publica && <a href={publica} className={btnGhost}>Ver minha página</a>}
-          {u.papel === "professor" ? <a href="/agenda" className={btnGhost}>Agenda</a> : <a href="/painel" className={btnGhost}>Painel</a>}
+          {u.papel === "professor" && <><a href="/agenda" className={btnGhost}>Agenda</a><Link href="/alunos" className={btnGhost}>Alunos</Link></>}
+          {u.papel === "arena" && <Link href="/torneios#novo" className={btnGhost}>Torneios</Link>}
+          {u.papel === "aluno" && <Link href="/torneios" className={btnGhost}>Torneios</Link>}
           <form action={sair}><button className={btnGhost}>Sair</button></form>
         </div>
       </div>
@@ -55,6 +60,13 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
               ))}
             </ul>
           ) : <p className="mt-3 text-white/55">Nenhuma aula marcada. Abra a página de um professor da sua arena e escolha um horário livre.</p>}
+        </section>
+      )}
+
+      {u.papel === "aluno" && (
+        <section id="ficha" className={`${card} mt-6 scroll-mt-6`}>
+          <h2 className="mb-4 text-xl font-semibold">Minha ficha</h2>
+          {ficha ? <FichaVista f={ficha} /> : <p className="text-white/55">{u.arena_id ? "Seu professor ainda não preencheu sua ficha. Ela mostra sua série e o que treinar para evoluir." : "Escolha sua arena abaixo. Depois os professores dela preenchem sua ficha e sua série."}</p>}
         </section>
       )}
 

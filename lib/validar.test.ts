@@ -18,7 +18,7 @@ test("emailValido", () => {
   assert.ok(emailValido("a@b.co"));
   assert.ok(!emailValido("a@b"));
 });
-import { inicioBR, horaBR, diaBR } from "./validar.ts";
+import { inicioBR, horaBR, diaBR, podeJogar } from "./validar.ts";
 test("inicioBR", () => {
   assert.equal(inicioBR("2026-12-10", "18:30")?.toISOString(), "2026-12-10T21:30:00.000Z");
   assert.equal(inicioBR("10/12/2026", "18:30"), null);
@@ -32,4 +32,13 @@ test("diaBR e horaBR mostram o horário de Brasília", () => {
   const d = inicioBR("2026-12-08", "18:00")!;
   assert.equal(horaBR(d), "18:00");
   assert.match(diaBR(d), /^Ter\., 8 de dez/);
+});
+
+test("podeJogar: própria série ou mais forte, nunca mais fraca", () => {
+  assert.equal(podeJogar("B", "B"), true);
+  assert.equal(podeJogar("B", "A"), true);
+  assert.equal(podeJogar("B", "C"), false);
+  assert.equal(podeJogar("Iniciante", "D"), true);
+  assert.equal(podeJogar("A", "Iniciante"), false);
+  assert.equal(podeJogar("Z", "A"), false);
 });

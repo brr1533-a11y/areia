@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Shell, btn, card, whatsLink } from "@/components/conta-ui";
@@ -40,7 +41,8 @@ export default async function Arena({ params }: P) {
           </ul>
         ) : <p className="mt-3 text-white/55">A arena ainda não cadastrou professores.</p>}
       </section>
-      <p className="mt-12 text-white/55">Treina aqui? <a href="/cadastro" className="font-semibold text-[#ffb070] hover:underline">Crie sua conta de aluno</a> e escolha a {a.nome}.</p>
+      <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2"><a href={`/ranking?arena=${a.slug}`} className="font-semibold text-[#ffb070] hover:underline">Ranking da arena</a><Link href="/torneios" className="font-semibold text-[#ffb070] hover:underline">Torneios</Link></p>
+      <p className="mt-6 text-white/55">Treina aqui? <a href="/cadastro" className="font-semibold text-[#ffb070] hover:underline">Crie sua conta de aluno</a> e escolha a {a.nome}.</p>
     </Shell>
   );
 }
