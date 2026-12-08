@@ -94,6 +94,15 @@ export interface PaneDashboardProps {
   /** Override any image URL from IMAGES. */
   images?: Partial<PaneImages>;
   className?: string;
+  /** The signed-in account's own data; when given, Início shows it instead of the example. */
+  real?: PainelReal;
+}
+
+export interface PainelReal {
+  titulo: string;
+  sub: string;
+  stats: { label: string; valor: string }[];
+  listas: { titulo: string; sub?: string; vazio: string; acao?: { label: string; href: string }; itens: { a: string; b?: string; tag?: string; href?: string }[] }[];
 }
 
 /* ------------------------------------------------------------------ types */
@@ -853,6 +862,36 @@ function Rings({ done, goal, focusMin, met, meetings }: { done: number; goal: nu
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+function RealHome({ r, reserve }: { r: PainelReal; reserve: number }) {
+  return (
+    <div>
+      <Head title={r.titulo} sub={r.sub} reserve={reserve}
+        stats={<>{r.stats.map((s, i) => <StatTile key={s.label} i={i} label={s.label}>{s.valor}</StatTile>)}</>} />
+      <div className="grid gap-[clamp(12px,1vw,16px)] lg:grid-cols-2">
+        {r.listas.map((l, i) => (
+          <Card key={l.titulo} i={i + 3} title={l.titulo} sub={l.sub}
+            tools={l.acao && <a href={l.acao.href} className="pn-ctl pn-btn h-9 rounded-full px-3.5 text-sm font-semibold">{l.acao.label}</a>}>
+            {l.itens.length ? (
+              <ul className="m-0 grid list-none gap-0.5 p-0">
+                {l.itens.map((it, j) => {
+                  const body = (
+                    <>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-[600]">{it.a}</span>{it.b && <span className="pn-t2 block truncate text-[13.5px]">{it.b}</span>}</span>
+                      {it.tag && <span className="pn-ink flex-none rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold" style={{ background: "var(--pn-accent-soft)" }}>{it.tag}</span>}
+                    </>
+                  );
+                  const cls = "flex items-center gap-3 rounded-[14px] px-2.5 py-2";
+                  return <li key={j}>{it.href ? <a href={it.href} className={cx(cls, "pn-ctl hover:bg-white/10")}>{body}</a> : <div className={cls}>{body}</div>}</li>;
+                })}
+              </ul>
+            ) : <p className="pn-t2 m-0 text-[15px]">{l.vazio}</p>}
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
@@ -2402,7 +2441,7 @@ function SettingsView({ uid, img, reserve, look, setLook, profile, setProfile, a
   );
 }
 
-function TabBar({ view, onGo, uid, onSearch }: { view: View; onGo: (v: View) => void; uid: string; onSearch: () => void }) {
+function TabBar({ view, onGo, uid, onSearch, real }: { view: View; onGo: (v: View) => void; uid: string; onSearch: () => void; real?: PainelReal }) {
   const [open, setOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -2462,7 +2501,7 @@ function TabBar({ view, onGo, uid, onSearch }: { view: View; onGo: (v: View) => 
                       {on && <span className="pn-lens absolute inset-0 -z-10 rounded-[16px]" />}
                       <Icon className="size-5 flex-none" strokeWidth={1.8} style={on ? { color: "var(--pn-accent-ink)" } : undefined} aria-hidden="true" />
                       {label}
-                      {full && <Lock aria-hidden="true" className="pn-t3 ml-auto size-3.5 flex-none opacity-80" strokeWidth={2} />}
+                      {full && !real && <Lock aria-hidden="true" className="pn-t3 ml-auto size-3.5 flex-none opacity-80" strokeWidth={2} />}
                       {full && <span className="sr-only">, em breve</span>}
                     </button>
                   </li>
@@ -2512,6 +2551,7 @@ export default function PaneDashboard({
   solid = false,
   images,
   className = "",
+  real,
 }: PaneDashboardProps) {
   const img = useMemo<PaneImages>(() => ({ ...IMAGES, ...images }), [images]);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -2771,7 +2811,7 @@ export default function PaneDashboard({
   );
 
   const views: Record<View, ReactNode> = {
-    home: <HomeView tasks={tasks} img={img} today={today} nowH={nowH} firstName={firstName} reserve={reserve} focusMin={focusMin} run={run} focusLen={focusLen} setFocusLen={setFocusLen}
+    home: real ? <RealHome r={real} reserve={reserve} /> : <HomeView tasks={tasks} img={img} today={today} nowH={nowH} firstName={firstName} reserve={reserve} focusMin={focusMin} run={run} focusLen={focusLen} setFocusLen={setFocusLen}
       onStart={startFocus} onPause={pauseFocus} onStop={stopFocus} onToggle={toggleDone} onOpen={setDrawerId} onNew={newTask} onProject={showProject} notify={notify} go={go} />,
     tasks: <TasksView tasks={tasks} img={img} today={today} filter={filter} setFilter={setFilter} reserve={reserve} onMove={(id, to, before) => setStatus(id, to, before)} onOpen={setDrawerId}
       onMenu={(id, rect) => setPop((p) => (p?.kind === "card" && p.id === id ? null : { kind: "card", id, rect }))} menuId={pop?.kind === "card" ? pop.id : null}
@@ -2827,7 +2867,7 @@ export default function PaneDashboard({
                     <Icon className="size-[22px] flex-none xl:size-5" strokeWidth={1.8} style={on ? { color: "var(--pn-accent-ink)" } : undefined} aria-hidden="true" />
                     <span className="hidden text-[15px] font-[560] xl:inline" style={on ? { fontWeight: 600 } : undefined}>{label}</span>
                     {count > 0 && <b className="pn-fill pn-t2 pn-num ml-auto hidden min-w-6 rounded-full px-[7px] py-0.5 text-center text-xs leading-[1.3] font-[650] xl:block">{count}</b>}
-                    {full && <Lock aria-hidden="true" className="pn-t3 absolute top-2 right-2 size-3 flex-none opacity-80 xl:static xl:ml-auto xl:size-3.5" strokeWidth={2} />}
+                    {full && !real && <Lock aria-hidden="true" className="pn-t3 absolute top-2 right-2 size-3 flex-none opacity-80 xl:static xl:ml-auto xl:size-3.5" strokeWidth={2} />}
                   </button>
                 );
               })}
@@ -2881,7 +2921,7 @@ export default function PaneDashboard({
             </main>
 
             {/* phone: the floating tab bar (pages beyond it behind More), search split off into its own circle */}
-            <TabBar view={view} onGo={go} uid={uid} onSearch={focusFilter} />
+            <TabBar view={view} onGo={go} uid={uid} onSearch={focusFilter} real={real} />
           </div>
         </div>
 

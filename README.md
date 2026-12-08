@@ -5,7 +5,7 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 ## Páginas
 
 - `/` página de vendas
-- `/painel` painel do professor (ainda com dados de exemplo)
+- `/painel` painel de vidro: logado, o Início mostra os dados da própria conta (professor, aluno ou arena); sem login, mostra o exemplo
 - `/cadastro`, `/entrar`, `/conta` cadastro, login e minha conta (arena, professor ou aluno)
 - `/convite/<código>` convite da arena para um professor
 - `/arena/<nome>` e `/professor/<nome>` páginas públicas
