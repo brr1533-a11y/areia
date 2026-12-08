@@ -2,6 +2,7 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
+import { contaDemo, demoLigado } from "@/lib/demo";
 import { abrirSessao, emailValido, exigirUsuario, fecharSessao, normalizarWhats, slugLivre, token, type Papel } from "@/lib/auth";
 
 const txt = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -55,6 +56,14 @@ export async function entrar(f: FormData) {
   if (!u || !(await bcrypt.compare(senha, u.senha_hash))) erro("/entrar", "E-mail ou senha incorretos.", { email, voltar });
   await abrirSessao(u.id);
   redirect(voltar);
+}
+
+/** One-click entry into a demonstration account (no password); see lib/demo.ts. */
+export async function entrarDemo(f: FormData) {
+  const papel = txt(f, "papel");
+  if (!demoLigado() || (papel !== "arena" && papel !== "professor" && papel !== "aluno")) erro("/entrar", "Entrada de demonstração desligada.");
+  await abrirSessao(await contaDemo(papel as Papel));
+  redirect("/painel");
 }
 
 export async function sair() {
