@@ -14,6 +14,10 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 - `/torneios` torneios das arenas (a arena cria; interno só para alunos dela, regional para alunos de qualquer arena cadastrada); `/torneios/<id>` inscrição em dupla e resultados
 - `/ranking` pontos dos torneios dos últimos 12 meses por série (campeões 100, vice 60, semifinal 35, participou 10)
 
+## Sem banco configurado
+
+Se o Render não tiver `DATABASE_URL`, o site usa um Postgres embutido (PGlite) no próprio servidor. Assim tudo funciona na hora, mas os dados somem a cada novo deploy. Para guardar contas de verdade, crie o Postgres no Render e coloque a `DATABASE_URL`.
+
 ## Entrada de demonstração
 
 A tela `/entrar` mostra três botões: entrar como arena, professor ou aluno. Eles abrem contas de demonstração (e-mails `@demo.areiapro`), criadas sozinhas no primeiro clique com aulas, fichas e torneios de exemplo. Contas reais continuam entrando com e-mail e senha, no link abaixo dos botões. Para desligar os botões, crie no Render a variável `LOGIN_DEMO=0`.

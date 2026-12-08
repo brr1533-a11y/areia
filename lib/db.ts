@@ -1,9 +1,19 @@
 import "server-only";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { Pool } from "pg";
+import type { PGlite } from "@electric-sql/pglite";
 
 // One pool per server process. DATABASE_URL may carry ?sslmode=require (Supabase, Render external URL).
-const g = globalThis as unknown as { pool?: Pool; ready?: Promise<unknown> };
-const pool = (g.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 }));
+// Without DATABASE_URL the site runs on PGlite, a Postgres embedded in the process, so it works before a database is set up.
+// shortcut: PGlite data lives on the server's disk and is lost on each Render deploy; set DATABASE_URL for real accounts.
+const g = globalThis as unknown as { pool?: Pool; lite?: Promise<PGlite>; ready?: Promise<unknown> };
+const pool = process.env.DATABASE_URL ? (g.pool ??= new Pool({ connectionString: process.env.DATABASE_URL, max: 5 })) : null;
+const lite = () => (g.lite ??= import("@electric-sql/pglite").then(({ PGlite }) => {
+  const dir = process.env.PGLITE_DIR ?? ".data/pglite";
+  mkdirSync(dirname(dir), { recursive: true });
+  return PGlite.create(dir);
+}));
 
 // shortcut: schema is created on first use with IF NOT EXISTS; switch to real migrations once tables need to change shape.
 const SCHEMA = `
@@ -91,15 +101,21 @@ create table if not exists sessoes (
   expira timestamptz not null
 );`;
 
-export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL não configurada");
-  await (g.ready ??= pool.query(SCHEMA).catch((e) => { g.ready = undefined; throw e; }));
-  return (await pool.query(text, params)).rows as T[];
+async function pronto() {
+  await (g.ready ??= (pool ? pool.query(SCHEMA) : lite().then((db) => db.exec(SCHEMA))).catch((e) => { g.ready = undefined; throw e; }));
 }
 
+export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
+  await pronto();
+  return pool ? ((await pool.query(text, params)).rows as T[]) : ((await (await lite()).query(text, params)).rows as T[]);
+}
+
+type Q = <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>;
+
 /** Runs fn inside one transaction on one connection; rolls back if fn throws. */
-export async function tx<T>(fn: (q: <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>): Promise<T> {
-  await sql("select 1");
+export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
+  await pronto();
+  if (!pool) return (await lite()).transaction((t) => fn(async (text, params = []) => (await t.query(text, params)).rows as never));
   const c = await pool.connect();
   try {
     await c.query("begin");
