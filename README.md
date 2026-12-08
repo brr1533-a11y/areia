@@ -16,7 +16,7 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 
 ## Sem banco configurado
 
-Se o Render não tiver `DATABASE_URL`, o site usa um Postgres embutido (PGlite) no próprio servidor. Assim tudo funciona na hora, mas os dados somem a cada novo deploy. Para guardar contas de verdade, crie o Postgres no Render e coloque a `DATABASE_URL`.
+Se o Render não tiver `DATABASE_URL`, o site usa um Postgres embutido (PGlite) no próprio servidor, em `/tmp/pglite` (ou no caminho definido por `PGLITE_DIR`). A pasta é gravável, mas temporária: os dados somem ao reiniciar ou publicar um novo deploy. Isso serve para a demonstração; para guardar contas de verdade, crie o Postgres no Render e configure `DATABASE_URL`.
 
 ## Entrada de demonstração
 
