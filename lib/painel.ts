@@ -1,10 +1,10 @@
 import "server-only";
-import type { PainelReal } from "@/components/ui/pane-glass-workspace";
+import type { PainelPagina, PainelReal } from "@/components/ui/pane-glass-workspace";
 import type { Usuario } from "./auth";
 import { sql } from "./db";
-import { COLOCACOES, dataBR, diaBR, horaBR, nomeSerie } from "./validar";
+import { COLOCACOES, FUNDAMENTOS, SERIES, dataBR, diaBR, horaBR, nomeSerie } from "./validar";
 
-type Lista = PainelReal["listas"][number];
+type Lista = PainelPagina["listas"][number];
 const quando = (d: Date) => `${diaBR(d)} · ${horaBR(d)}`;
 const plural = (n: number, s: string, p = s + "s") => `${n} ${n === 1 ? s : p}`;
 const PONTOS = Object.entries(COLOCACOES).map(([k, [, p]]) => `when '${k}' then ${p}`).join(" ");
@@ -24,7 +24,7 @@ async function torneios(arenaId: number | null, href = "/torneios"): Promise<Lis
     itens: t.map((x) => ({ a: x.nome, b: `${dataBR(x.data)} · ${x.arena}`, tag: x.regional ? "Regional" : plural(x.n, "inscrito"), href: `/torneios/${x.id}` })) };
 }
 
-export async function painelReal(u: Usuario): Promise<{ real: PainelReal; workspace: string }> {
+async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: string }> {
   const primeiro = u.nome.split(" ")[0];
 
   if (u.papel === "professor") {
@@ -107,6 +107,153 @@ export async function painelReal(u: Usuario): Promise<{ real: PainelReal; worksp
           itens: profs.map((p) => ({ a: p.nome, tag: plural(p.aulas, "aula"), href: `/professor/${p.slug}` })) },
         await torneios(u.id, "/torneios#novo"),
       ],
+    },
+  };
+}
+
+export async function painelReal(u: Usuario): Promise<{ real: PainelReal; workspace: string }> {
+  const { real, workspace } = await inicio(u);
+  const extra = u.papel === "professor" ? await professorExtra(u) : u.papel === "aluno" ? await alunoExtra(u) : await arenaExtra(u);
+  const proximos = real.listas.at(-1)!; // every role's Início ends with its upcoming tournaments
+  const torneiosPg: PainelPagina = { titulo: "Torneios", sub: "Só para alunos de arenas cadastradas", stats: [], listas: [proximos, { titulo: "Ranking", sub: "Pontos dos torneios por série", vazio: "",
+    itens: SERIES.map((s) => ({ a: nomeSerie(s), href: `/ranking?serie=${encodeURIComponent(s)}` })) }] };
+  return { workspace, real: { ...real, ...extra, torneios: torneiosPg } };
+}
+
+type Extra = Pick<PainelReal, "treinos" | "desempenho" | "turmas">;
+const COLOC: Record<string, string> = Object.fromEntries(Object.entries(COLOCACOES).map(([k, [n]]) => [k, n]));
+const porSerie = (a: { serie: string }, b: { serie: string }) => SERIES.indexOf(a.serie as never) - SERIES.indexOf(b.serie as never);
+const media = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const nota = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+/** Lessons given (already started, at least one confirmed student) per week over the last 8 weeks. */
+async function aulasPorSemana(col: "professor_id" | "arena_id", id: number): Promise<[Lista, number]> {
+  const rows = await sql<{ semana: string; n: number }>(
+    `select to_char(w, 'DD/MM') as semana, count(h.id)::int as n
+     from generate_series(date_trunc('week', now() at time zone 'America/Sao_Paulo') - interval '7 weeks', date_trunc('week', now() at time zone 'America/Sao_Paulo'), interval '1 week') w
+     left join horarios h on h.${col} = $1 and h.inicio < now() and date_trunc('week', h.inicio at time zone 'America/Sao_Paulo') = w
+       and exists (select 1 from reservas r where r.horario_id = h.id and r.status = 'confirmada')
+     group by w order by w desc`, [id]);
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  const lista = { titulo: "Aulas por semana", sub: "Aulas dadas com aluno confirmado", vazio: "",
+    itens: rows.map((r, i) => ({ a: i === 0 ? "Esta semana" : `Semana de ${r.semana}`, tag: plural(r.n, "aula"), pct: r.n / max })) };
+  return [lista, rows.slice(0, 4).reduce((s, r) => s + r.n, 0)];
+}
+
+/** Average score per skill over the given students' sheets. */
+async function mediaFundamentos(alunosSql: string, id: number): Promise<Lista> {
+  const rows = await sql<{ k: string; m: number }>(
+    `select k, avg((f.notas ->> k)::numeric)::float as m from fichas f cross join jsonb_object_keys(f.notas) k where f.aluno_id in (${alunosSql}) group by k`, [id]);
+  const m = new Map(rows.map((r) => [r.k, r.m]));
+  return { titulo: "Média por fundamento", sub: "Das fichas dos alunos, de 1 a 5", vazio: "Preencha as fichas para ver a média da turma.",
+    itens: FUNDAMENTOS.filter(([k]) => m.has(k)).map(([k, n]) => ({ a: n, tag: nota(m.get(k)!), pct: m.get(k)! / 5 })) };
+}
+
+/** Tournament placings of the given students in the last 12 months. */
+async function resultados(alunosSql: string, id: number): Promise<Lista> {
+  const rows = await sql<{ nome: string; torneio: string; serie: string; colocacao: string }>(
+    `select a.nome, t.nome as torneio, i.serie, i.colocacao from inscricoes i join torneios t on t.id = i.torneio_id join usuarios a on a.id = i.aluno_id
+     where i.aluno_id in (${alunosSql}) and i.colocacao in ('campeao', 'vice', 'semi') and t.data > now() - interval '12 months' order by t.data desc, i.colocacao limit 8`, [id]);
+  return { titulo: "Pódios em torneios", sub: "Últimos 12 meses", vazio: "Nenhum pódio ainda.", acao: { label: "Ranking", href: "/ranking" },
+    itens: rows.map((r) => ({ a: r.nome, b: `${r.torneio} · ${nomeSerie(r.serie)}`, tag: COLOC[r.colocacao] })) };
+}
+
+type FichaAluno = { id: number; nome: string; serie: string; melhorar: string; treino: string; notas: Record<string, number> | null; atualizado: Date | null };
+const fichasDe = (alunosSql: string, id: number) => sql<FichaAluno>(
+  `select a.id, a.nome, coalesce(f.serie, 'Iniciante') as serie, coalesce(f.melhorar, '') as melhorar, coalesce(f.treino, '') as treino, f.notas, f.atualizado
+   from usuarios a left join fichas f on f.aluno_id = a.id where a.id in (${alunosSql}) order by a.nome`, [id]);
+const seriesDe = (fichas: FichaAluno[]) => SERIES.map((s) => ({ serie: s, n: fichas.filter((f) => f.serie === s).length })).filter((x) => x.n);
+
+async function professorExtra(u: Usuario): Promise<Extra> {
+  const ALUNOS = "select a.id from vinculos v join usuarios a on a.arena_id = v.arena_id and a.papel = 'aluno' where v.professor_id = $1";
+  const fichas = await fichasDe(ALUNOS, u.id);
+  const com = fichas.filter((f) => f.atualizado), velhas = com.filter((f) => Date.now() - f.atualizado!.getTime() > 30 * 864e5);
+  const [taxa] = await sql<{ confirmadas: number; total: number }>(
+    `select count(*) filter (where r.status = 'confirmada')::int as confirmadas, count(*)::int as total from reservas r join horarios h on h.id = r.horario_id
+     where h.professor_id = $1 and h.inicio > now() - interval '30 days' and h.inicio < now()`, [u.id]);
+  const [semanas, doMes] = await aulasPorSemana("professor_id", u.id);
+  return {
+    turmas: seriesDe(fichas).map((x) => ({ label: nomeSerie(x.serie), href: "/alunos", n: x.n })),
+    treinos: {
+      titulo: "Treinos", sub: "O que cada aluno precisa treinar, segundo a ficha",
+      stats: [{ label: "Com ficha", valor: String(com.length) }, { label: "Sem ficha", valor: String(fichas.length - com.length) }, { label: "Fichas com +30 dias", valor: String(velhas.length) }],
+      listas: [
+        { titulo: "Foco de cada aluno", vazio: "Nenhuma ficha preenchida ainda.", acao: { label: "Fichas", href: "/alunos" },
+          itens: com.filter((f) => f.melhorar || f.treino).sort(porSerie).map((f) => ({ a: f.nome, b: f.melhorar || f.treino, tag: nomeSerie(f.serie), href: `/alunos/${f.id}` })) },
+        { titulo: "Sem ficha ainda", sub: "Preencha para o aluno saber o que treinar", vazio: "Todos os alunos têm ficha.",
+          itens: fichas.filter((f) => !f.atualizado).map((f) => ({ a: f.nome, tag: "Preencher", href: `/alunos/${f.id}` })) },
+        { titulo: "Fichas para revisar", sub: "Atualizadas há mais de 30 dias", vazio: "Todas as fichas estão em dia.",
+          itens: velhas.map((f) => ({ a: f.nome, b: `Última em ${f.atualizado!.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, href: `/alunos/${f.id}` })) },
+      ],
+    },
+    desempenho: {
+      titulo: "Desempenho", sub: "Suas aulas e a evolução dos seus alunos",
+      stats: [{ label: "Aulas em 4 semanas", valor: String(doMes) }, { label: "Pedidos confirmados", valor: taxa.total ? `${Math.round((taxa.confirmadas / taxa.total) * 100)}%` : "–" }, { label: "Alunos", valor: String(fichas.length) }],
+      listas: [semanas, await mediaFundamentos(ALUNOS, u.id), await resultados(ALUNOS, u.id)],
+    },
+  };
+}
+
+async function alunoExtra(u: Usuario): Promise<Extra> {
+  const [f] = await fichasDe("select $1::int", u.id);
+  const notas = FUNDAMENTOS.filter(([k]) => f.notas?.[k]).map(([k, n]) => ({ k, n, v: f.notas![k] }));
+  const fracos = [...notas].sort((a, b) => a.v - b.v).slice(0, 2);
+  const [aulas] = await sql<{ feitas: number }>(
+    "select count(*)::int as feitas from reservas r join horarios h on h.id = r.horario_id where r.aluno_id = $1 and r.status = 'confirmada' and h.inicio < now() and h.inicio > now() - interval '90 days'", [u.id]);
+  const hist = await sql<{ torneio: string; data: string; serie: string; colocacao: string | null }>(
+    `select t.nome as torneio, to_char(t.data, 'YYYY-MM-DD') as data, i.serie, i.colocacao from inscricoes i join torneios t on t.id = i.torneio_id
+     where i.aluno_id = $1 order by t.data desc limit 8`, [u.id]);
+  const semFicha = u.arena_id ? "Seu professor ainda não preencheu sua ficha." : "Escolha sua arena na conta para ter ficha.";
+  return {
+    turmas: [{ label: nomeSerie(f.serie), href: `/ranking?serie=${encodeURIComponent(f.serie)}` }],
+    treinos: {
+      titulo: "Treinos", sub: f.atualizado ? "Seu plano, direto da ficha" : semFicha,
+      stats: [{ label: "Série", valor: nomeSerie(f.serie) }, { label: "Nota média", valor: notas.length ? nota(media(notas.map((x) => x.v))) : "–" }, { label: "Aulas em 90 dias", valor: String(aulas.feitas) }],
+      listas: [
+        { titulo: "Focar em", sub: "Seus fundamentos com nota mais baixa", vazio: semFicha, acao: { label: "Ficha", href: "/conta#ficha" },
+          itens: fracos.map((x) => ({ a: x.n, tag: `${x.v}/5`, pct: x.v / 5 })) },
+        { titulo: "Plano de treino", vazio: semFicha,
+          itens: [f.melhorar && { a: "O que melhorar", b: f.melhorar }, f.treino && { a: "Plano", b: f.treino }].filter((x) => !!x) },
+      ],
+    },
+    desempenho: {
+      titulo: "Desempenho", sub: "Seus fundamentos e seus torneios",
+      stats: [{ label: "Série", valor: nomeSerie(f.serie) }, { label: "Torneios", valor: String(hist.length) }, { label: "Pódios", valor: String(hist.filter((h) => h.colocacao && h.colocacao !== "participou").length) }],
+      listas: [
+        { titulo: "Fundamentos", sub: "De 1 a 5, pela sua ficha", vazio: semFicha, itens: notas.map((x) => ({ a: x.n, tag: `${x.v}/5`, pct: x.v / 5 })) },
+        { titulo: "Meus torneios", vazio: "Você ainda não jogou nenhum torneio.", acao: { label: "Torneios", href: "/torneios" },
+          itens: hist.map((h) => ({ a: h.torneio, b: `${dataBR(h.data)} · ${nomeSerie(h.serie)}`, tag: h.colocacao ? COLOC[h.colocacao] : "Inscrito" })) },
+      ],
+    },
+  };
+}
+
+async function arenaExtra(u: Usuario): Promise<Extra> {
+  const ALUNOS = "select id from usuarios where papel = 'aluno' and arena_id = $1";
+  const fichas = await fichasDe(ALUNOS, u.id);
+  const com = fichas.filter((f) => f.atualizado);
+  const series = seriesDe(fichas);
+  const [semanas, doMes] = await aulasPorSemana("arena_id", u.id);
+  const torneios = await sql<{ id: number; nome: string; data: string; campeoes: string | null; n: number }>(
+    `select t.id, t.nome, to_char(t.data, 'YYYY-MM-DD') as data, (select count(*)::int from inscricoes i where i.torneio_id = t.id) as n,
+       (select string_agg(a.nome, ' e ') from inscricoes i join usuarios a on a.id = i.aluno_id where i.torneio_id = t.id and i.colocacao = 'campeao') as campeoes
+     from torneios t where t.arena_id = $1 and t.data <= (now() at time zone 'America/Sao_Paulo')::date order by t.data desc limit 6`, [u.id]);
+  return {
+    turmas: series.map((x) => ({ label: nomeSerie(x.serie), href: `/ranking?serie=${encodeURIComponent(x.serie)}&arena=${u.slug}`, n: x.n })),
+    treinos: {
+      titulo: "Treinos", sub: "Como estão as fichas dos alunos da arena",
+      stats: [{ label: "Alunos", valor: String(fichas.length) }, { label: "Com ficha", valor: String(com.length) }, { label: "Sem ficha", valor: String(fichas.length - com.length) }],
+      listas: [
+        { titulo: "Alunos por série", vazio: "Nenhum aluno escolheu a arena ainda.", itens: series.map((x) => ({ a: nomeSerie(x.serie), tag: plural(x.n, "aluno"), pct: x.n / Math.max(1, fichas.length) })) },
+        { titulo: "Sem ficha ainda", sub: "Peça para um professor preencher", vazio: "Todos os alunos têm ficha.", itens: fichas.filter((f) => !f.atualizado).map((f) => ({ a: f.nome })) },
+      ],
+    },
+    desempenho: {
+      titulo: "Desempenho", sub: "Aulas na arena e torneios que você organizou",
+      stats: [{ label: "Aulas em 4 semanas", valor: String(doMes) }, { label: "Torneios realizados", valor: String(torneios.length) }, { label: "Alunos com ficha", valor: fichas.length ? `${Math.round((com.length / fichas.length) * 100)}%` : "–" }],
+      listas: [semanas, await mediaFundamentos(ALUNOS, u.id),
+        { titulo: "Torneios realizados", vazio: "Nenhum torneio realizado ainda.", acao: { label: "Novo", href: "/torneios#novo" },
+          itens: torneios.map((t) => ({ a: t.nome, b: `${dataBR(t.data)}${t.campeoes ? ` · campeões: ${t.campeoes}` : ""}`, tag: plural(t.n, "inscrito"), href: `/torneios/${t.id}` })) }],
     },
   };
 }

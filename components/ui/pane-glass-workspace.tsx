@@ -98,11 +98,19 @@ export interface PaneDashboardProps {
   real?: PainelReal;
 }
 
-export interface PainelReal {
+/** One page of the account's own data: header stats and glass cards of rows (a row with pct draws a bar). */
+export interface PainelPagina {
   titulo: string;
   sub: string;
   stats: { label: string; valor: string }[];
-  listas: { titulo: string; sub?: string; vazio: string; acao?: { label: string; href: string }; itens: { a: string; b?: string; tag?: string; href?: string }[] }[];
+  listas: { titulo: string; sub?: string; vazio: string; acao?: { label: string; href: string }; itens: { a: string; b?: string; tag?: string; href?: string; pct?: number }[] }[];
+}
+export interface PainelReal extends PainelPagina {
+  treinos: PainelPagina;
+  desempenho: PainelPagina;
+  torneios: PainelPagina;
+  /** Sidebar "Turmas": the account's own series. */
+  turmas: { label: string; href: string; n?: number }[];
 }
 
 /* ------------------------------------------------------------------ types */
@@ -866,7 +874,7 @@ function Rings({ done, goal, focusMin, met, meetings }: { done: number; goal: nu
   );
 }
 
-function RealHome({ r, reserve }: { r: PainelReal; reserve: number }) {
+function RealHome({ r, reserve }: { r: PainelPagina; reserve: number }) {
   return (
     <div>
       <Head title={r.titulo} sub={r.sub} reserve={reserve}
@@ -880,7 +888,11 @@ function RealHome({ r, reserve }: { r: PainelReal; reserve: number }) {
                 {l.itens.map((it, j) => {
                   const body = (
                     <>
-                      <span className="min-w-0 flex-1"><span className="block truncate font-[600]">{it.a}</span>{it.b && <span className="pn-t2 block truncate text-[13.5px]">{it.b}</span>}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-[600]">{it.a}</span>
+                        {it.b && <span className="pn-t2 block text-[13.5px] [overflow-wrap:anywhere]">{it.b}</span>}
+                        {it.pct !== undefined && <span className="pn-fill mt-1.5 block h-2 overflow-hidden rounded-full" role="presentation"><span className="block h-full rounded-full" style={{ width: `${Math.round(Math.min(1, Math.max(0, it.pct)) * 100)}%`, background: "var(--pn-accent-ink)" }} /></span>}
+                      </span>
                       {it.tag && <span className="pn-ink flex-none rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold" style={{ background: "var(--pn-accent-soft)" }}>{it.tag}</span>}
                     </>
                   );
@@ -2531,7 +2543,7 @@ function TabBar({ view, onGo, uid, onSearch, real }: { view: View; onGo: (v: Vie
             {moreOn && moreLabel ? <span className="sr-only">, showing {moreLabel}</span> : null}
           </button>
         </div>
-        <button type="button" onClick={onSearch} aria-label="Filtrar metas" className="pn-ctl pn-glass pn-chrome pointer-events-auto grid size-16 flex-none place-items-center rounded-full"><Search className="size-[22px]" strokeWidth={1.8} aria-hidden="true" /></button>
+        {!real && <button type="button" onClick={onSearch} aria-label="Filtrar metas" className="pn-ctl pn-glass pn-chrome pointer-events-auto grid size-16 flex-none place-items-center rounded-full"><Search className="size-[22px]" strokeWidth={1.8} aria-hidden="true" /></button>}
       </nav>
     </>
   );
@@ -2813,11 +2825,11 @@ export default function PaneDashboard({
   const views: Record<View, ReactNode> = {
     home: real ? <RealHome r={real} reserve={reserve} /> : <HomeView tasks={tasks} img={img} today={today} nowH={nowH} firstName={firstName} reserve={reserve} focusMin={focusMin} run={run} focusLen={focusLen} setFocusLen={setFocusLen}
       onStart={startFocus} onPause={pauseFocus} onStop={stopFocus} onToggle={toggleDone} onOpen={setDrawerId} onNew={newTask} onProject={showProject} notify={notify} go={go} />,
-    tasks: <TasksView tasks={tasks} img={img} today={today} filter={filter} setFilter={setFilter} reserve={reserve} onMove={(id, to, before) => setStatus(id, to, before)} onOpen={setDrawerId}
+    tasks: real ? <RealHome r={real.treinos} reserve={reserve} /> : <TasksView tasks={tasks} img={img} today={today} filter={filter} setFilter={setFilter} reserve={reserve} onMove={(id, to, before) => setStatus(id, to, before)} onOpen={setDrawerId}
       onMenu={(id, rect) => setPop((p) => (p?.kind === "card" && p.id === id ? null : { kind: "card", id, rect }))} menuId={pop?.kind === "card" ? pop.id : null}
       adding={adding} setAdding={setAdding} onAdd={addTask} fresh={fresh} celebrate={celebrate} />,
-    tourn: <TournView img={img} today={today} reserve={reserve} notify={notify} />,
-    insights: <InsightsView img={img} today={today} reserve={reserve} />,
+    tourn: real ? <RealHome r={real.torneios} reserve={reserve} /> : <TournView img={img} today={today} reserve={reserve} notify={notify} />,
+    insights: real ? <RealHome r={real.desempenho} reserve={reserve} /> : <InsightsView img={img} today={today} reserve={reserve} />,
     calendar: <LockedView id="calendar" today={today} reserve={reserve} />,
     projects: <LockedView id="projects" today={today} reserve={reserve} />,
     team: <LockedView id="team" today={today} reserve={reserve} />,
@@ -2858,7 +2870,7 @@ export default function PaneDashboard({
             <nav aria-label="Principal" className="flex flex-col gap-0.5 xl:w-full">
               {NAV.map(({ v, label, Icon, full }) => {
                 const on = view === v;
-                const count = v === "tasks" ? tasks.filter((t) => t.status !== "done" && t.who === "lin").length : 0;
+                const count = v === "tasks" && !real ? tasks.filter((t) => t.status !== "done" && t.who === "lin").length : 0;
                 return (
                   <button key={v} type="button" onClick={() => go(v)} aria-current={on ? "page" : undefined} aria-label={full ? `${label}, em breve` : label} title={xl ? undefined : label}
                     className={cx("pn-ctl relative isolate flex h-12 w-[52px] items-center justify-center rounded-full transition-colors xl:h-11 xl:w-full xl:justify-start xl:gap-3 xl:px-3.5", on ? "font-semibold" : "pn-t2 hover:text-[var(--pn-text)]")}
@@ -2875,7 +2887,16 @@ export default function PaneDashboard({
             <div className="hidden min-h-0 flex-col gap-1 overflow-auto xl:flex">
               <p className="pn-t3 m-0 px-3.5 pb-1 text-xs leading-none font-[650] tracking-[.06em] uppercase" id={`${uid}-pinned`}>Turmas</p>
               <ul className="m-0 list-none p-0" aria-labelledby={`${uid}-pinned`}>
-                {pinned.map((id) => {
+                {real && real.turmas.map((t, i) => (
+                  <li key={t.label}>
+                    <a href={t.href} className="pn-ctl pn-t2 pn-hover relative flex h-[38px] w-full items-center gap-2.5 rounded-full px-3.5 text-[14.5px] font-[520] hover:text-[var(--pn-text)]">
+                      <i className="size-2.5 flex-none rounded" style={{ background: `var(--pn-${SK_HUES[i % SK_HUES.length]})` }} />
+                      <span className="min-w-0 flex-1 truncate">{t.label}</span>
+                      {t.n !== undefined && <b className="pn-num text-xs font-[650]">{t.n}</b>}
+                    </a>
+                  </li>
+                ))}
+                {!real && pinned.map((id) => {
                   const on = view === "tasks" && filter.project === id;
                   return (
                     <li key={id}>
@@ -2889,7 +2910,7 @@ export default function PaneDashboard({
               </ul>
             </div>
             <div className="mt-auto flex items-center gap-2.5 rounded-[20px] p-1.5 xl:p-2">
-              <Avatar id="lin" src={img.lin} size={36} label={me.name} />
+              {real ? <span aria-hidden="true" className="pn-av pn-display grid size-9 flex-none place-items-center text-[13px] font-bold text-white" style={{ background: "var(--pn-accent-ink)" }}>{me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span> : <Avatar id="lin" src={img.lin} size={36} label={me.name} />}
               <span className="hidden min-w-0 flex-1 xl:grid"><b className="truncate text-[14.5px] font-semibold">{me.name}</b><small className="pn-t2 truncate text-[12.5px]">{me.role}</small></span>
             </div>
           </aside>
@@ -2901,16 +2922,16 @@ export default function PaneDashboard({
                 <span className="pn-display truncate text-[17px] font-[650] tracking-[-0.01em]">{NAV.find((n) => n.v === view)?.label}</span>
               </div>
               <div ref={toolsRef} className="pn-glass pn-chrome pointer-events-auto ml-auto flex h-12 flex-none items-center gap-1 rounded-full p-1 md:h-[60px] md:gap-1.5 md:p-[7px]">
-                <label className="pn-fill hidden h-[46px] w-[clamp(240px,22vw,440px)] cursor-text items-center gap-2.5 rounded-full pr-2.5 pl-4 focus-within:shadow-[0_0_0_2.5px_var(--pn-accent-ink)] xl:flex">
+                {!real && <><label className="pn-fill hidden h-[46px] w-[clamp(240px,22vw,440px)] cursor-text items-center gap-2.5 rounded-full pr-2.5 pl-4 focus-within:shadow-[0_0_0_2.5px_var(--pn-accent-ink)] xl:flex">
                   <Search className="pn-t2 size-5 flex-none" strokeWidth={1.8} aria-hidden="true" />
                   <span className="sr-only">Filtrar metas</span>
                   <input type="search" value={filter.q} onChange={(e) => { setFilter({ ...filter, q: e.target.value }); if (view !== "tasks") go("tasks"); }} placeholder="Filtrar metas"
                     className="pn-bare h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[15.5px] placeholder:text-[var(--pn-text-2)]" style={{ color: "var(--pn-text)" }} />
                 </label>
                 <button type="button" onClick={focusFilter} aria-label="Filtrar metas" className="pn-ctl pn-ibtn hidden size-[46px] md:grid xl:hidden"><Search className="size-[21px]" strokeWidth={1.8} aria-hidden="true" /></button>
-                {newBtn}
+                {newBtn}</>}
                 {themeBtn}
-                {bellBtn}
+                {!real && bellBtn}
               </div>
               {!wide && <div ref={islandBoxRef} className="pointer-events-none absolute inset-x-3 top-2 z-[2] h-0">{island}</div>}
             </header>
