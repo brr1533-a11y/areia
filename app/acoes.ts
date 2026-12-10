@@ -1,6 +1,6 @@
 "use server";
 import bcrypt from "bcryptjs";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { sql } from "@/lib/db";
 import { contaDemo, demoLigado } from "@/lib/demo";
 import { abrirSessao, emailValido, exigirUsuario, fecharSessao, normalizarWhats, slugLivre, token, type Papel } from "@/lib/auth";
@@ -51,18 +51,34 @@ export async function cadastrar(f: FormData) {
 export async function entrar(f: FormData) {
   const email = txt(f, "email", 254).toLowerCase(), senha = String(f.get("senha") ?? "").slice(0, 200);
   const voltar = voltarSeguro(txt(f, "voltar", 200));
-  const [u] = await sql<{ id: number; senha_hash: string }>("select id, senha_hash from usuarios where email = $1", [email]);
+  let u: { id: number; senha_hash: string } | undefined;
+  try {
+    [u] = await sql<{ id: number; senha_hash: string }>("select id, senha_hash from usuarios where email = $1", [email]);
+  } catch (e) {
+    falhou(e);
+  }
   // Same message for unknown e-mail and wrong password, so the form does not reveal who has an account.
   if (!u || !(await bcrypt.compare(senha, u.senha_hash))) erro("/entrar", "E-mail ou senha incorretos.", { email, voltar });
   await abrirSessao(u.id);
   redirect(voltar);
 }
 
+/** A database failure while logging in goes back to /entrar with the reason, instead of a blank error page. */
+function falhou(e: unknown): never {
+  unstable_rethrow(e);
+  console.error("login: banco de dados", e);
+  return erro("/entrar", `Não consegui falar com o banco de dados (${String((e as Error)?.message ?? e).slice(0, 140)}). Confira a DATABASE_URL no Render.`);
+}
+
 /** One-click entry into a demonstration account (no password); see lib/demo.ts. */
 export async function entrarDemo(f: FormData) {
   const papel = txt(f, "papel");
   if (!demoLigado() || (papel !== "arena" && papel !== "professor" && papel !== "aluno")) erro("/entrar", "Entrada de demonstração desligada.");
-  await abrirSessao(await contaDemo(papel as Papel));
+  try {
+    await abrirSessao(await contaDemo(papel as Papel));
+  } catch (e) {
+    falhou(e);
+  }
   redirect("/painel");
 }
 
