@@ -6,14 +6,15 @@ import type { PGlite } from "@electric-sql/pglite";
 
 // One pool per server process. DATABASE_URL may carry ?sslmode=require (Supabase, Render external URL).
 // Without DATABASE_URL the site runs on PGlite, a Postgres embedded in the process, so it works before a database is set up.
-// shortcut: PGlite data lives on the server's disk and is lost on each Render deploy; set DATABASE_URL for real accounts.
+// shortcut: PGlite data lives in /tmp and is lost on each restart or deploy; set DATABASE_URL for real accounts.
 const g = globalThis as unknown as { pool?: Pool; lite?: Promise<PGlite>; ready?: Promise<unknown> };
 const url = process.env.DATABASE_URL?.trim();
 // Render's External URL and other hosted databases require SSL; the Internal URL (host without dots) and localhost do not.
 const remoto = (u: string) => { try { const h = new URL(u).hostname; return h.includes(".") && h !== "127.0.0.1" && !u.includes("sslmode="); } catch { return false; } };
 const pool = url ? (g.pool ??= new Pool({ connectionString: url, max: 5, ssl: remoto(url) ? { rejectUnauthorized: false } : undefined })) : null;
 const lite = () => (g.lite ??= import("@electric-sql/pglite").then(({ PGlite }) => {
-  const dir = process.env.PGLITE_DIR ?? ".data/pglite";
+  // Render's app folder is replaced on each deploy; /tmp is writable and enough for demo data.
+  const dir = process.env.PGLITE_DIR ?? "/tmp/pglite";
   mkdirSync(dirname(dir), { recursive: true });
   return PGlite.create(dir);
 }));
