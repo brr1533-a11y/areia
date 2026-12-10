@@ -2,7 +2,7 @@
 import bcrypt from "bcryptjs";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { sql } from "@/lib/db";
-import { contaDemo, demoLigado } from "@/lib/demo";
+import { LOGINS_DEMO, contaDemo, demoLigado } from "@/lib/demo";
 import { abrirSessao, emailValido, exigirUsuario, fecharSessao, normalizarWhats, slugLivre, token, type Papel } from "@/lib/auth";
 
 const txt = (f: FormData, k: string, max = 120) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -51,6 +51,15 @@ export async function cadastrar(f: FormData) {
 export async function entrar(f: FormData) {
   const email = txt(f, "email", 254).toLowerCase(), senha = String(f.get("senha") ?? "").slice(0, 200);
   const voltar = voltarSeguro(txt(f, "voltar", 200));
+  const papelDemo = demoLigado() && senha === email ? LOGINS_DEMO[email] : undefined;
+  if (papelDemo) {
+    try {
+      await abrirSessao(await contaDemo(papelDemo));
+    } catch (e) {
+      falhou(e);
+    }
+    redirect("/painel");
+  }
   let u: { id: number; senha_hash: string } | undefined;
   try {
     [u] = await sql<{ id: number; senha_hash: string }>("select id, senha_hash from usuarios where email = $1", [email]);
@@ -58,7 +67,7 @@ export async function entrar(f: FormData) {
     falhou(e);
   }
   // Same message for unknown e-mail and wrong password, so the form does not reveal who has an account.
-  if (!u || !(await bcrypt.compare(senha, u.senha_hash))) erro("/entrar", "E-mail ou senha incorretos.", { email, voltar });
+  if (!u || !(await bcrypt.compare(senha, u.senha_hash))) erro("/entrar", "Usuário ou senha incorretos.", { email, voltar });
   await abrirSessao(u.id);
   redirect(voltar);
 }

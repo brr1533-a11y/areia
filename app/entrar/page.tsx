@@ -16,9 +16,9 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
   const q = await searchParams;
   const demo = demoLigado();
   const formulario = (
-    <form action={entrar} className={`${card} grid gap-5 ${demo ? "mt-4" : "mt-8"}`}>
+    <form action={entrar} className={`${card} mt-2 grid gap-5`}>
       <input type="hidden" name="voltar" value={q.voltar ?? "/conta"} />
-      <Campo label="E-mail"><input name="email" type="email" required autoComplete="email" defaultValue={q.email} className={input} /></Campo>
+      <Campo label={demo ? "Usuário ou e-mail" : "E-mail"}><input name="email" type="text" required autoComplete="username" autoCapitalize="none" spellCheck={false} defaultValue={q.email} className={input} /></Campo>
       <Campo label="Senha"><input name="senha" type="password" required autoComplete="current-password" className={input} /></Campo>
       <BotaoEnvio className={btn} enviando="Entrando…">Entrar</BotaoEnvio>
     </form>
@@ -26,11 +26,21 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
   return (
     <Shell>
       <h1 className="text-4xl font-semibold tracking-[-0.03em]">Entrar</h1>
-      <p className="mt-2 text-white/60">{demo ? "Escolha como quer conhecer a plataforma. As contas já vêm com dados de exemplo." : "Arena, professor ou aluno, todo mundo entra por aqui."}</p>
+      <p className="mt-2 text-white/60">Arena, professor ou aluno, todo mundo entra por aqui.</p>
       <div className="mt-6"><Aviso erro={q.erro} /></div>
-      {demo ? (
+      {formulario}
+      {demo && (
         <>
-          <div className="mt-6 grid gap-3">
+          <div className="mt-4 rounded-2xl bg-[#ff6b2c]/10 p-4 text-[15px]">
+            <p className="font-semibold">Acesso de teste (usuário e senha iguais)</p>
+            <ul className="mt-2 grid gap-1 text-white/75">
+              <li>Professor: <b className="font-mono text-white">pai1</b></li>
+              <li>Arena: <b className="font-mono text-white">arena1</b></li>
+              <li>Aluno: <b className="font-mono text-white">aluno1</b></li>
+            </ul>
+          </div>
+          <p className="mt-8 text-sm text-white/50">Ou entre com um clique:</p>
+          <div className="mt-3 grid gap-3">
             {PAPEIS.map(([papel, titulo, desc]) => (
               <form key={papel} action={entrarDemo}>
                 <input type="hidden" name="papel" value={papel} />
@@ -42,12 +52,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
               </form>
             ))}
           </div>
-          <details className="mt-8" open={!!q.erro || !!q.email}>
-            <summary className="cursor-pointer text-white/60 hover:text-white">Entrar com e-mail e senha</summary>
-            {formulario}
-          </details>
         </>
-      ) : formulario}
+      )}
       <p className="mt-6 text-center text-white/60">Ainda não tem conta? <a href="/cadastro" className="font-semibold text-[#ffb070] hover:underline">Criar conta</a></p>
     </Shell>
   );

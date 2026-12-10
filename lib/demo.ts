@@ -6,6 +6,9 @@ import { inicioBR } from "./validar";
 
 /** One-click demo login is on unless LOGIN_DEMO=0 (set that on Render to go back to e-mail and password only). */
 export const demoLigado = () => process.env.LOGIN_DEMO !== "0";
+/** Short logins for the demo accounts: user and password are the same word. */
+export const LOGINS_DEMO: Record<string, Papel> = { arena1: "arena", pai1: "professor", aluno1: "aluno" };
+
 /** Demo accounts see the demo data; everyone else never does (public lists, sign-up). */
 export const veDemo = (u: { email: string } | null | undefined) => !!u?.email.endsWith("@demo.areiapro");
 

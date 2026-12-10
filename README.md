@@ -20,7 +20,7 @@ Se o Render não tiver `DATABASE_URL`, o site usa um Postgres embutido (PGlite) 
 
 ## Entrada de demonstração
 
-A tela `/entrar` mostra três botões: entrar como arena, professor ou aluno. Eles abrem contas de demonstração (e-mails `@demo.areiapro`), criadas sozinhas no primeiro clique com aulas, fichas e torneios de exemplo. Contas reais continuam entrando com e-mail e senha, no link abaixo dos botões. Para desligar os botões, crie no Render a variável `LOGIN_DEMO=0`.
+A tela `/entrar` aceita logins de teste com usuário e senha iguais: `pai1` (professor), `arena1` (arena) e `aluno1` (aluno). Também mostra três botões: entrar como arena, professor ou aluno. Eles abrem contas de demonstração (e-mails `@demo.areiapro`), criadas sozinhas no primeiro clique com aulas, fichas e torneios de exemplo. Contas reais continuam entrando com e-mail e senha, no link abaixo dos botões. Para desligar os botões, crie no Render a variável `LOGIN_DEMO=0`.
 
 ## WhatsApp da página de vendas
 
