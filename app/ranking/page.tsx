@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Shell, card } from "@/components/conta-ui";
+import { usuarioAtual } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { veDemo } from "@/lib/demo";
 import { COLOCACOES, SERIES, nomeSerie } from "@/lib/validar";
 
 export const metadata: Metadata = { title: "Ranking · Areia Pro", description: "Ranking de beach tennis por série, com os pontos dos torneios das arenas cadastradas." };
@@ -11,15 +13,16 @@ const PONTOS = Object.entries(COLOCACOES).map(([k, [, p]]) => `when '${k}' then 
 export default async function Ranking({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams;
   const serie = SERIES.includes(q.serie as never) ? q.serie! : "A";
-  const arenas = await sql<{ slug: string; nome: string }>("select slug, nome from usuarios where papel = 'arena' order by nome");
+  const demo = veDemo(await usuarioAtual().catch(() => null));
+  const arenas = await sql<{ slug: string; nome: string }>("select slug, nome from usuarios where papel = 'arena' and ($1 or email not like '%@demo.areiapro') order by nome", [demo]);
   const arena = arenas.find((a) => a.slug === q.arena);
   // points of the last 12 months, counted in the category the pair played
   const linhas = await sql<Linha>(
     `select a.id, a.nome, coalesce(ar.nome, '') as arena, coalesce(ar.slug, '') as arena_slug,
        sum(case i.colocacao ${PONTOS} end)::int as pontos, count(*)::int as torneios, count(*) filter (where i.colocacao = 'campeao')::int as titulos
      from inscricoes i join torneios t on t.id = i.torneio_id join usuarios a on a.id = i.aluno_id left join usuarios ar on ar.id = a.arena_id
-     where i.serie = $1 and i.colocacao is not null and t.data > now() - interval '12 months' and ($2::text is null or ar.slug = $2)
-     group by a.id, ar.id order by pontos desc, titulos desc, a.nome limit 100`, [serie, arena?.slug ?? null]);
+     where i.serie = $1 and i.colocacao is not null and t.data > now() - interval '12 months' and ($2::text is null or ar.slug = $2) and ($3 or a.email not like '%@demo.areiapro')
+     group by a.id, ar.id order by pontos desc, titulos desc, a.nome limit 100`, [serie, arena?.slug ?? null, demo]);
   const link = (s: string, a = arena?.slug) => `/ranking?serie=${encodeURIComponent(s)}${a ? `&arena=${a}` : ""}`;
   return (
     <Shell largura="max-w-[900px]">

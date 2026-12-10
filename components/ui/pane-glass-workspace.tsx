@@ -111,6 +111,8 @@ export interface PainelReal extends PainelPagina {
   torneios: PainelPagina;
   /** Sidebar "Turmas": the account's own series. */
   turmas: { label: string; href: string; n?: number }[];
+  /** Tabs that open a real page of the site instead of a panel view (Agenda, Turmas, Alunos, Ajustes). */
+  links: Partial<Record<"calendar" | "projects" | "team" | "settings", string>>;
 }
 
 /* ------------------------------------------------------------------ types */
@@ -2716,12 +2718,14 @@ export default function PaneDashboard({
 
   /* navigation */
   const go = useCallback((v: View) => {
+    const href = real?.links[v as keyof PainelReal["links"]];
+    if (href) { window.location.href = href; return; }
     setView(v);
     setPop(null);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     const r = rootRef.current?.getBoundingClientRect();
     if (r && r.top < 0) window.scrollBy({ top: r.top });
-  }, []);
+  }, [real]);
   const showProject = (p: ProjectId) => { setFilter({ project: p, mine: false, q: "" }); go("tasks"); };
   const newTask = () => { go("tasks"); setAdding("todo"); };
   const focusFilter = () => {
@@ -2872,7 +2876,7 @@ export default function PaneDashboard({
                 const on = view === v;
                 const count = v === "tasks" && !real ? tasks.filter((t) => t.status !== "done" && t.who === "lin").length : 0;
                 return (
-                  <button key={v} type="button" onClick={() => go(v)} aria-current={on ? "page" : undefined} aria-label={full ? `${label}, em breve` : label} title={xl ? undefined : label}
+                  <button key={v} type="button" onClick={() => go(v)} aria-current={on ? "page" : undefined} aria-label={full && !real ? `${label}, em breve` : label} title={xl ? undefined : label}
                     className={cx("pn-ctl relative isolate flex h-12 w-[52px] items-center justify-center rounded-full transition-colors xl:h-11 xl:w-full xl:justify-start xl:gap-3 xl:px-3.5", on ? "font-semibold" : "pn-t2 hover:text-[var(--pn-text)]")}
                     style={on ? { color: "var(--pn-text)" } : undefined}>
                     {on && <motion.span layoutId={`${uid}-nav`} className="pn-lens absolute inset-0 -z-10 rounded-full" transition={SPRING} />}
@@ -2909,7 +2913,8 @@ export default function PaneDashboard({
                 })}
               </ul>
             </div>
-            <div className="mt-auto flex items-center gap-2.5 rounded-[20px] p-1.5 xl:p-2">
+            <div className={cx("relative mt-auto flex items-center gap-2.5 rounded-[20px] p-1.5 xl:p-2", real && "pn-hover")}>
+              {real && <a href="/conta" className="pn-ctl absolute inset-0 rounded-[20px]" aria-label="Minha conta" title="Minha conta" />}
               {real ? <span aria-hidden="true" className="pn-av pn-display grid size-9 flex-none place-items-center text-[13px] font-bold text-white" style={{ background: "var(--pn-accent-ink)" }}>{me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span> : <Avatar id="lin" src={img.lin} size={36} label={me.name} />}
               <span className="hidden min-w-0 flex-1 xl:grid"><b className="truncate text-[14.5px] font-semibold">{me.name}</b><small className="pn-t2 truncate text-[12.5px]">{me.role}</small></span>
             </div>

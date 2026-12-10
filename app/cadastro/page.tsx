@@ -14,7 +14,7 @@ const PAPEIS = [
 export default async function Cadastro({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const q = await searchParams;
   const papel = q.convite ? "professor" : q.papel ?? "aluno";
-  const arenas = await sql<{ id: number; nome: string; cidade: string }>("select id, nome, cidade from usuarios where papel = 'arena' order by nome");
+  const arenas = await sql<{ id: number; nome: string; cidade: string }>("select id, nome, cidade from usuarios where papel = 'arena' and email not like '%@demo.areiapro' order by nome");
   const conviteDe = q.convite ? (await sql<{ nome: string }>("select u.nome from convites c join usuarios u on u.id = c.arena_id where c.token = $1", [q.convite]))[0]?.nome : undefined;
   return (
     <Shell>

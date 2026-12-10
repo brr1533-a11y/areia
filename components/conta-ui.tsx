@@ -12,9 +12,10 @@ export async function Shell({ children, largura = "max-w-[560px]" }: { children:
   return (
     <div className="min-h-screen bg-[#0a1016] text-white [font-family:Inter,system-ui,sans-serif]">
       <header className="border-b border-white/10">
-        <nav className="mx-auto flex max-w-[1100px] items-center gap-4 px-5 py-4">
+        <nav className="mx-auto flex max-w-[1100px] items-center gap-3 px-5 py-4 sm:gap-4">
           <Link href="/" className="mr-auto text-lg font-bold tracking-tight">Areia<span className="text-[#ff6b2c]">Pro</span></Link>
-          <Link href="/torneios" className="hidden text-sm text-white/75 hover:text-white sm:inline">Torneios</Link>
+          {u && <a href="/painel" className="text-sm text-white/75 hover:text-white">Painel</a>}
+          <Link href="/torneios" className="text-sm text-white/75 hover:text-white">Torneios</Link>
           <a href="/ranking" className="hidden text-sm text-white/75 hover:text-white sm:inline">Ranking</a>
           {u ? (
             <a href="/conta" className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/15">{u.nome.split(" ")[0]}</a>

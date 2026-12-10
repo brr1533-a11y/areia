@@ -2,6 +2,7 @@ import "server-only";
 import type { PainelPagina, PainelReal } from "@/components/ui/pane-glass-workspace";
 import type { Usuario } from "./auth";
 import { sql } from "./db";
+import { veDemo } from "./demo";
 import { COLOCACOES, FUNDAMENTOS, SERIES, dataBR, diaBR, horaBR, nomeSerie } from "./validar";
 
 type Lista = PainelPagina["listas"][number];
@@ -15,11 +16,11 @@ function saudacao(nome: string) {
 }
 
 /** Upcoming tournaments the account can see: the arena's own, or open to the student's arena. */
-async function torneios(arenaId: number | null, href = "/torneios"): Promise<Lista> {
+async function torneios(arenaId: number | null, demo: boolean, href = "/torneios"): Promise<Lista> {
   const t = await sql<{ id: number; nome: string; data: string; arena: string; regional: boolean; n: number }>(
     `select t.id, t.nome, to_char(t.data, 'YYYY-MM-DD') as data, a.nome as arena, t.regional, (select count(*)::int from inscricoes i where i.torneio_id = t.id) as n
      from torneios t join usuarios a on a.id = t.arena_id
-     where t.data >= (now() at time zone 'America/Sao_Paulo')::date and (t.regional or t.arena_id = $1) order by t.data limit 5`, [arenaId]);
+     where t.data >= (now() at time zone 'America/Sao_Paulo')::date and (t.regional or t.arena_id = $1) and (a.email like '%@demo.areiapro') = $2 order by t.data limit 5`, [arenaId, demo]);
   return { titulo: "Próximos torneios", vazio: "Nenhum torneio marcado.", acao: { label: "Ver todos", href },
     itens: t.map((x) => ({ a: x.nome, b: `${dataBR(x.data)} · ${x.arena}`, tag: x.regional ? "Regional" : plural(x.n, "inscrito"), href: `/torneios/${x.id}` })) };
 }
@@ -52,7 +53,7 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
             itens: aulas.slice(0, 6).map((a) => ({ a: quando(a.inicio), b: `${a.arena} · ${a.nomes ?? "sem alunos ainda"}`, tag: a.pend ? plural(a.pend, "pedido") : a.ocupadas >= a.vagas ? "Lotada" : `${a.vagas - a.ocupadas} livre${a.vagas - a.ocupadas === 1 ? "" : "s"}`, href: "/agenda" })) },
           { titulo: "Alunos por série", sub: plural(alunos, "aluno") + " nas suas arenas", vazio: "Os alunos aparecem quando escolhem uma das suas arenas.", acao: { label: "Fichas", href: "/alunos" },
             itens: series.sort((a, b) => a.serie.localeCompare(b.serie)).map((x) => ({ a: nomeSerie(x.serie), tag: plural(x.n, "aluno"), href: "/alunos" })) },
-          await torneios(arenas[0]?.id ?? null),
+          await torneios(arenas[0]?.id ?? null, veDemo(u)),
         ],
       },
     };
@@ -80,7 +81,7 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
             itens: aulas.map((a) => ({ a: quando(a.inicio), b: `${a.professor} · ${a.arena}`, tag: a.status === "confirmada" ? "Confirmada" : "Esperando", href: "/conta#aulas" })) },
           { titulo: "O que treinar", sub: ficha ? "Da sua ficha" : undefined, vazio: u.arena_id ? "Seu professor ainda não preencheu sua ficha." : "Escolha sua arena na conta para ter ficha e entrar nos torneios.", acao: { label: "Ficha", href: "/conta#ficha" },
             itens: ficha ? [ficha.melhorar && { a: "O que melhorar", b: ficha.melhorar, href: "/conta#ficha" }, ficha.treino && { a: "Plano de treino", b: ficha.treino, href: "/conta#ficha" }].filter((x) => !!x) : [] },
-          await torneios(u.arena_id),
+          await torneios(u.arena_id, veDemo(u)),
         ],
       },
     };
@@ -105,7 +106,7 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
         { titulo: "Quadras hoje", vazio: "Nenhuma aula marcada hoje.", itens: hoje.map((h) => ({ a: `${horaBR(h.inicio)} · quadra ${h.quadra}`, b: h.professor, tag: plural(h.n, "aluno") })) },
         { titulo: "Professores", sub: "Aulas abertas nos próximos 7 dias", vazio: "Gere um link de convite na sua conta.", acao: { label: "Convidar", href: "/conta#professores" },
           itens: profs.map((p) => ({ a: p.nome, tag: plural(p.aulas, "aula"), href: `/professor/${p.slug}` })) },
-        await torneios(u.id, "/torneios#novo"),
+        await torneios(u.id, veDemo(u), "/torneios#novo"),
       ],
     },
   };
@@ -117,7 +118,13 @@ export async function painelReal(u: Usuario): Promise<{ real: PainelReal; worksp
   const proximos = real.listas.at(-1)!; // every role's Início ends with its upcoming tournaments
   const torneiosPg: PainelPagina = { titulo: "Torneios", sub: "Só para alunos de arenas cadastradas", stats: [], listas: [proximos, { titulo: "Ranking", sub: "Pontos dos torneios por série", vazio: "",
     itens: SERIES.map((s) => ({ a: nomeSerie(s), href: `/ranking?serie=${encodeURIComponent(s)}` })) }] };
-  return { workspace, real: { ...real, ...extra, torneios: torneiosPg } };
+  const links: PainelReal["links"] = {
+    calendar: u.papel === "professor" ? "/agenda" : u.papel === "aluno" ? "/conta#aulas" : `/arena/${u.slug}`,
+    projects: u.papel === "arena" ? `/ranking?arena=${u.slug}` : "/ranking",
+    team: u.papel === "professor" ? "/alunos" : u.papel === "aluno" ? "/conta#ficha" : "/conta#professores",
+    settings: "/conta",
+  };
+  return { workspace, real: { ...real, ...extra, torneios: torneiosPg, links } };
 }
 
 type Extra = Pick<PainelReal, "treinos" | "desempenho" | "turmas">;

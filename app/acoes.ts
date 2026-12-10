@@ -30,7 +30,7 @@ export async function cadastrar(f: FormData) {
   if (senha.length < 8 || senha.length > 200) erro("/cadastro", "A senha precisa ter pelo menos 8 caracteres.", volta);
   if (whats === null) erro("/cadastro", "WhatsApp inválido. Use DDD e número, como (11) 98765-4321.", volta);
   if (papel === "aluno" && arenaId) {
-    const [a] = await sql("select 1 from usuarios where id = $1 and papel = 'arena'", [arenaId]);
+    const [a] = await sql("select 1 from usuarios where id = $1 and papel = 'arena' and email not like '%@demo.areiapro'", [arenaId]);
     if (!a) erro("/cadastro", "Arena não encontrada.", volta);
   }
   const hash = await bcrypt.hash(senha, 11);
@@ -96,7 +96,7 @@ export async function salvarPerfil(f: FormData) {
   let arenaId: number | null = null;
   if (u.papel === "aluno") {
     arenaId = Number(f.get("arena_id")) || null;
-    if (arenaId && !(await sql("select 1 from usuarios where id = $1 and papel = 'arena'", [arenaId])).length) erro("/conta", "Arena não encontrada.");
+    if (arenaId && !(await sql("select 1 from usuarios where id = $1 and papel = 'arena' and (email not like '%@demo.areiapro' or id = $2)", [arenaId, u.arena_id])).length) erro("/conta", "Arena não encontrada.");
   }
   const slug = nome === u.nome ? u.slug : await slugLivre(nome, u.id);
   await sql("update usuarios set nome=$1, cidade=$2, bio=$3, whatsapp=$4, quadras=$5, arena_id=$6, slug=$7 where id=$8", [nome, cidade, bio, whats, quadras, arenaId, slug, u.id]);

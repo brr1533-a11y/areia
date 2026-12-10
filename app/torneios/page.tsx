@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { criarTorneio } from "@/app/torneio-acoes";
 import { Aviso, Campo, Shell, btn, btnGhost, card, input } from "@/components/conta-ui";
 import { usuarioAtual } from "@/lib/auth";
+import { veDemo } from "@/lib/demo";
 import { sql } from "@/lib/db";
 import { SERIES, dataBR, hojeBR, nomeSerie } from "@/lib/validar";
 
@@ -14,7 +15,7 @@ export default async function Torneios({ searchParams }: { searchParams: Promise
   const lista = await sql<T>(
     `select t.id, t.nome, to_char(t.data, 'YYYY-MM-DD') as data, t.series, t.regional, a.nome as arena, a.cidade,
        (select count(*)::int from inscricoes i where i.torneio_id = t.id) as duplas
-     from torneios t join usuarios a on a.id = t.arena_id where t.data >= (now() at time zone 'America/Sao_Paulo')::date - 60 order by t.data limit 100`);
+     from torneios t join usuarios a on a.id = t.arena_id where t.data >= (now() at time zone 'America/Sao_Paulo')::date - 60 and ($1 or a.email not like '%@demo.areiapro') order by t.data limit 100`, [veDemo(u)]);
   const hoje = hojeBR();
   const [proximos, passados] = [lista.filter((t) => t.data >= hoje), lista.filter((t) => t.data < hoje).reverse()];
   const Item = ({ t }: { t: T }) => (

@@ -25,7 +25,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
      from reservas r join horarios h on h.id = r.horario_id join usuarios a on a.id = h.arena_id join usuarios p on p.id = h.professor_id
      where r.aluno_id = $1 and h.inicio > now() - interval '3 hours' and r.status in ('pendente', 'confirmada', 'recusada') order by h.inicio limit 50`, [u.id]) : [];
   const [ficha] = u.papel === "aluno" ? await sql<Ficha>(FICHA_SQL, [u.id]) : [];
-  const arenas = u.papel === "aluno" ? await sql<Item>("select id, nome, slug, cidade from usuarios where papel = 'arena' order by nome") : [];
+  const arenas = u.papel === "aluno" ? await sql<Item>("select id, nome, slug, cidade from usuarios where papel = 'arena' and (email not like '%@demo.areiapro' or id = $1) order by nome", [u.arena_id]) : [];
   return (
     <Shell largura="max-w-[760px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -35,6 +35,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
         </div>
         <div className="flex flex-wrap gap-2">
           {publica && <a href={publica} className={btnGhost}>Ver minha página</a>}
+          <a href="/painel" className={btnGhost}>Painel</a>
           {u.papel === "professor" && <><a href="/agenda" className={btnGhost}>Agenda</a><Link href="/alunos" className={btnGhost}>Alunos</Link></>}
           {u.papel === "arena" && <Link href="/torneios#novo" className={btnGhost}>Torneios</Link>}
           {u.papel === "aluno" && <Link href="/torneios" className={btnGhost}>Torneios</Link>}

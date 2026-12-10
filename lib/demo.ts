@@ -6,6 +6,8 @@ import { inicioBR } from "./validar";
 
 /** One-click demo login is on unless LOGIN_DEMO=0 (set that on Render to go back to e-mail and password only). */
 export const demoLigado = () => process.env.LOGIN_DEMO !== "0";
+/** Demo accounts see the demo data; everyone else never does (public lists, sign-up). */
+export const veDemo = (u: { email: string } | null | undefined) => !!u?.email.endsWith("@demo.areiapro");
 
 const TZ = "America/Sao_Paulo";
 /** Brazil date `dias` from today at `hora`. */

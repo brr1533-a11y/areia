@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { entrar, entrarDemo } from "@/app/acoes";
+import { BotaoEnvio } from "@/components/botao-envio";
 import { Aviso, Campo, Shell, btn, card, input } from "@/components/conta-ui";
 import { demoLigado } from "@/lib/demo";
 
@@ -19,7 +20,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
       <input type="hidden" name="voltar" value={q.voltar ?? "/conta"} />
       <Campo label="E-mail"><input name="email" type="email" required autoComplete="email" defaultValue={q.email} className={input} /></Campo>
       <Campo label="Senha"><input name="senha" type="password" required autoComplete="current-password" className={input} /></Campo>
-      <button className={btn}>Entrar</button>
+      <BotaoEnvio className={btn} enviando="Entrando…">Entrar</BotaoEnvio>
     </form>
   );
   return (
@@ -33,10 +34,11 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
             {PAPEIS.map(([papel, titulo, desc]) => (
               <form key={papel} action={entrarDemo}>
                 <input type="hidden" name="papel" value={papel} />
-                <button className={`${card} block w-full !p-5 text-left transition hover:border-[#ff8a50] hover:bg-white/[0.07]`}>
+                <BotaoEnvio className={`${card} block w-full !p-5 text-left transition hover:border-[#ff8a50] hover:bg-white/[0.07]`}
+                  enviando={<><b className="block text-lg font-semibold">Entrando…</b><span className="text-[15px] text-white/55">Preparando a conta com os dados de exemplo. Pode levar alguns segundos.</span></>}>
                   <b className="block text-lg font-semibold">{titulo}</b>
                   <span className="text-[15px] text-white/55">{desc}</span>
-                </button>
+                </BotaoEnvio>
               </form>
             ))}
           </div>
