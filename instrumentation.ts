@@ -2,5 +2,5 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { contaDemo, demoLigado } = await import("./lib/demo");
-  if (demoLigado()) contaDemo("arena").catch((e) => console.error("demo: preparo na partida falhou", e));
+  if (demoLigado() && process.env.DATABASE_URL) contaDemo("arena").catch((e) => console.error("demo: preparo na partida falhou", e));
 }
