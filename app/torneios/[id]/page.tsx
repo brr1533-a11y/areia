@@ -6,13 +6,16 @@ import { Aviso, Campo, Shell, btn, card, input } from "@/components/conta-ui";
 import { usuarioAtual } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { COLOCACOES, dataBR, hojeBR, nomeSerie, podeJogar } from "@/lib/validar";
+import { FORMATOS, type Formato, type Jogo } from "@/lib/chave";
+import { Chave } from "@/components/chave-ui";
 
 type P = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
-type T = { id: number; nome: string; data: string; series: string[]; regional: boolean; descricao: string; arena_id: number; arena: string; arena_slug: string; cidade: string };
+type T = { id: number; nome: string; data: string; series: string[]; regional: boolean; descricao: string; arena_id: number; arena: string; arena_slug: string; cidade: string; formato: Formato; pts_vitoria: number; pts_derrota: number; por_grupo: number; classificam: number };
 type Dupla = { aluno_id: number; serie: string; colocacao: string | null; nome: string; arena: string; parceiro: string | null; parceiro_arena: string | null };
 
 const buscar = async (id: string) => /^\d+$/.test(id) ? (await sql<T>(
-  `select t.id, t.nome, to_char(t.data, 'YYYY-MM-DD') as data, t.series, t.regional, t.descricao, t.arena_id, a.nome as arena, a.slug as arena_slug, a.cidade
+  `select t.id, t.nome, to_char(t.data, 'YYYY-MM-DD') as data, t.series, t.regional, t.descricao, t.arena_id, a.nome as arena, a.slug as arena_slug, a.cidade,
+     t.formato, t.pts_vitoria, t.pts_derrota, t.por_grupo, t.classificam
    from torneios t join usuarios a on a.id = t.arena_id where t.id = $1`, [Number(id)]))[0] : undefined;
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
@@ -39,6 +42,10 @@ export default async function Torneio({ params, searchParams }: P) {
     "select i.serie, p.nome as parceiro from inscricoes i left join usuarios p on p.id = i.parceiro_id where i.torneio_id = $1 and i.aluno_id = $2", [t.id, u.id]))[0] : undefined;
   const minhaSerie = u?.papel === "aluno" ? ((await sql<{ serie: string }>("select serie from fichas where aluno_id = $1", [u.id]))[0]?.serie ?? "Iniciante") : "";
   const organizador = u?.id === t.arena_id;
+  const jogos = await sql<Jogo & { serie: string }>("select id, serie, fase, grupo, rodada, pos, a, b, ga, gb, vencedor from jogos where torneio_id = $1 order by grupo, rodada, pos", [t.id]);
+  const primeiro = (n: string | null) => n?.split(" ")[0] ?? "";
+  const nomes = new Map(duplas.map((d) => [d.aluno_id, d.parceiro ? `${primeiro(d.nome)} e ${primeiro(d.parceiro)}` : `${primeiro(d.nome)} (sem dupla)`]));
+  const sorteadas = new Set(jogos.map((j) => j.serie));
   const categorias = t.series.filter((s) => podeJogar(minhaSerie, s));
 
   return (
@@ -46,11 +53,12 @@ export default async function Torneio({ params, searchParams }: P) {
       <Link href="/torneios" className="text-sm text-white/55 hover:text-white">← Torneios</Link>
       <p className="mt-4 text-sm text-[#ffb070]">{dataBR(t.data)} · {t.regional ? "Regional, aberto a todas as arenas cadastradas" : `Interno, só alunos da ${t.arena}`}</p>
       <h1 className="mt-2 text-[clamp(36px,6vw,56px)] leading-[1] font-semibold tracking-[-0.035em]">{t.nome}</h1>
+      <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-sm text-white/80">{FORMATOS[t.formato][0]}{t.formato !== "mata" ? ` · vitória ${t.pts_vitoria} pts, derrota ${t.pts_derrota}` : ""}</p>
       <p className="mt-3 text-white/60">Organização: <a href={`/arena/${t.arena_slug}`} className="underline">{t.arena}</a>{t.cidade ? ` · ${t.cidade}` : ""} · Categorias: {t.series.map(nomeSerie).join(", ")}</p>
       {t.descricao && <p className={`${card} mt-6 whitespace-pre-line text-white/75`}>{t.descricao}</p>}
 
-      <section id="inscricao" className="mt-8 scroll-mt-6">
-        <Aviso erro={q.erro} ok={q.ok} />
+      <div className="sticky top-3 z-20 mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
+      <section id="inscricao" className="mt-4 scroll-mt-6">
         {aberto && !organizador && (
           minha ? (
             <div className={`${card} mt-4 flex flex-wrap items-center justify-between gap-4`}>
@@ -78,7 +86,14 @@ export default async function Torneio({ params, searchParams }: P) {
           ) : null
         )}
         {!aberto && <p className="mt-4 text-white/55">Esse torneio já aconteceu.</p>}
-        {organizador && jogado && duplas.length > 0 && <p className="mt-4 text-white/70">Lance as colocações nas duplas abaixo. Os pontos vão direto para o ranking.</p>}
+        {organizador && duplas.length > 0 && <p className="mt-4 text-white/70">Sorteie a chave de cada categoria abaixo e lance os placares: a classificação, o mata-mata e os pontos do ranking saem sozinhos.</p>}
+      </section>
+
+      <section id="chave" className="mt-10 scroll-mt-6">
+        <h2 className="text-2xl font-semibold tracking-[-0.02em]">Chaveamento</h2>
+        {t.series.map((s) => (
+          <Chave key={s} t={t} serie={s} jogos={jogos.filter((j) => j.serie === s)} nomes={nomes} duplas={duplas.filter((d) => d.serie === s).length} organizador={organizador} />
+        ))}
       </section>
 
       <section id="inscritos" className="mt-10 scroll-mt-6">
@@ -98,7 +113,7 @@ export default async function Torneio({ params, searchParams }: P) {
                       <span className="block text-sm text-white/45">{[...new Set([d.arena, d.parceiro_arena].filter(Boolean))].join(" e ")}{d.parceiro ? "" : " · procurando dupla"}</span>
                     </span>
                     {d.colocacao && <span className="rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm text-[#ffb070]">{COLOCACOES[d.colocacao as keyof typeof COLOCACOES][0]}</span>}
-                    {organizador && jogado && (
+                    {organizador && jogado && !sorteadas.has(s) && (
                       <form action={salvarResultado} className="flex gap-2">
                         <input type="hidden" name="torneio_id" value={t.id} /><input type="hidden" name="aluno_id" value={d.aluno_id} />
                         <select name="colocacao" defaultValue={d.colocacao ?? ""} aria-label={`Colocação de ${d.nome}`} className={`${input} h-10 w-auto text-sm`}>

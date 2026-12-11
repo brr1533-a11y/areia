@@ -32,7 +32,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<R
     <Shell largura="max-w-[900px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-white/55">{pendentes ? `${pendentes} pedido${pendentes > 1 ? "s" : ""} esperando sua resposta` : "Nenhum pedido pendente"}</p>
+          <p className="text-sm tracking-wide text-[#e8d3a6]/75">{pendentes ? `${pendentes} pedido${pendentes > 1 ? "s" : ""} esperando sua resposta` : "Nenhum pedido pendente"}</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">Minha agenda</h1>
         </div>
         <div className="flex flex-wrap gap-2">

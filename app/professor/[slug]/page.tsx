@@ -28,7 +28,7 @@ export default async function Professor({ params, searchParams }: P) {
   const voltar = `/professor/${p.slug}`;
   return (
     <Shell largura="max-w-[860px]">
-      <p className="text-sm text-white/55">Professor de beach tennis{p.cidade ? ` · ${p.cidade}` : ""}</p>
+      <p className="text-sm tracking-wide text-[#e8d3a6]/75">Professor de beach tennis{p.cidade ? ` · ${p.cidade}` : ""}</p>
       <h1 className="mt-2 text-[clamp(40px,6vw,64px)] leading-[1] font-semibold tracking-[-0.035em]">{p.nome}</h1>
       {p.whatsapp && <a href={whatsLink(p.whatsapp, `Olá ${p.nome.split(" ")[0]}! Vi seu perfil na Areia Pro e quero marcar uma aula.`)} className={`${btn} mt-8`}>Marcar aula pelo WhatsApp</a>}
       <section id="horarios" className="mt-10 scroll-mt-6">

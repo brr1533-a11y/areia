@@ -19,7 +19,7 @@ export default async function Arena({ params }: P) {
   const [{ n }] = await sql<{ n: number }>("select count(*)::int as n from usuarios where papel = 'aluno' and arena_id = $1", [a.id]);
   return (
     <Shell largura="max-w-[960px]">
-      <p className="text-sm text-white/55">Arena de beach tennis{a.cidade ? ` · ${a.cidade}` : ""}</p>
+      <p className="text-sm tracking-wide text-[#e8d3a6]/75">Arena de beach tennis{a.cidade ? ` · ${a.cidade}` : ""}</p>
       <h1 className="mt-2 text-[clamp(40px,6vw,64px)] leading-[1] font-semibold tracking-[-0.035em]">{a.nome}</h1>
       <dl className="mt-8 grid grid-cols-3 gap-3 sm:max-w-[520px]">
         {[["Quadras", a.quadras ?? 1], ["Professores", profs.length], ["Alunos", n]].map(([k, v]) => (

@@ -19,7 +19,7 @@ export default async function Convite({ params, searchParams }: { params: Promis
           <><h1 className="text-3xl font-semibold tracking-[-0.03em]">Convite não encontrado</h1><p className="mt-3 text-white/60">Confira o link ou peça um novo para a arena.</p></>
         ) : (
           <>
-            <p className="text-sm text-white/55">Convite para professor</p>
+            <p className="text-sm tracking-wide text-[#e8d3a6]/75">Convite para professor</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em]">{arena.nome}{arena.cidade ? <span className="text-white/45"> · {arena.cidade}</span> : null}</h1>
             <p className="mt-3 text-white/65">A arena quer você no time de professores. Ao aceitar, você aparece na página da arena e os alunos podem marcar aula com você.</p>
             <div className="mt-6"><Aviso erro={q.erro} /></div>

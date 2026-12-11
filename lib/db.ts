@@ -110,6 +110,26 @@ create table if not exists inscricoes (
   criado timestamptz not null default now(),
   unique (torneio_id, aluno_id)
 );
+alter table torneios add column if not exists formato text not null default 'mata';
+alter table torneios add column if not exists pts_vitoria int not null default 3;
+alter table torneios add column if not exists pts_derrota int not null default 0;
+alter table torneios add column if not exists por_grupo int not null default 4;
+alter table torneios add column if not exists classificam int not null default 2;
+create table if not exists jogos (
+  id serial primary key,
+  torneio_id int not null references torneios(id) on delete cascade,
+  serie text not null,
+  fase text not null check (fase in ('grupo', 'mata')),
+  grupo int,
+  rodada int not null,
+  pos int not null,
+  a int references usuarios(id) on delete set null,
+  b int references usuarios(id) on delete set null,
+  ga int,
+  gb int,
+  vencedor int references usuarios(id) on delete set null
+);
+create index if not exists jogos_torneio on jogos (torneio_id, serie);
 create table if not exists sessoes (
   token text primary key,
   usuario_id int not null references usuarios(id) on delete cascade,

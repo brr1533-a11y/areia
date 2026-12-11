@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { sql, tx } from "@/lib/db";
 import { exigirUsuario } from "@/lib/auth";
 import { COLOCACOES, FUNDAMENTOS, SERIES, podeJogar, emailValido } from "@/lib/validar";
+import { FORMATOS, type Formato } from "@/lib/chave";
+import { apagarPlacar, lancarPlacar, montarChave, type TorneioChave } from "@/lib/chave-db";
 
 const txt = (f: FormData, k: string, max = 80) => String(f.get(k) ?? "").trim().slice(0, max);
 const num = (f: FormData, k: string) => Math.trunc(Number(f.get(k)) || 0);
@@ -34,14 +36,20 @@ export async function criarTorneio(f: FormData) {
   if (nome.length < 3) ir("/torneios", "erro", "Dê um nome ao torneio.", "#novo");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || new Date(`${data}T23:59:59-03:00`).getTime() < Date.now()) ir("/torneios", "erro", "Escolha uma data a partir de hoje.", "#novo");
   if (!series.length) ir("/torneios", "erro", "Marque pelo menos uma série.", "#novo");
-  const [t] = await sql<{ id: number }>("insert into torneios (arena_id, nome, data, series, regional, descricao) values ($1,$2,$3,$4,$5,$6) returning id",
-    [u.id, nome, data, series, f.get("regional") === "on", txt(f, "descricao", 800)]);
+  const formato = txt(f, "formato") as Formato;
+  if (!(formato in FORMATOS)) ir("/torneios", "erro", "Escolha o formato do torneio.", "#novo");
+  const faixa = (k: string, min: number, max: number, padrao: number) => (f.get(k) == null || f.get(k) === "" ? padrao : Math.min(max, Math.max(min, num(f, k))));
+  const [t] = await sql<{ id: number }>(
+    "insert into torneios (arena_id, nome, data, series, regional, descricao, formato, pts_vitoria, pts_derrota, por_grupo, classificam) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id",
+    [u.id, nome, data, series, f.get("regional") === "on", txt(f, "descricao", 800), formato, faixa("pts_vitoria", 1, 10, 3), faixa("pts_derrota", 0, 5, 0), faixa("por_grupo", 3, 6, 4), faixa("classificam", 1, 2, 2)]);
   ir(`/torneios/${t.id}`, "ok", "Torneio criado. Mande o link para os alunos se inscreverem.");
 }
 
-type Torneio = { id: number; arena_id: number; series: string[]; regional: boolean; aberto: boolean };
+type Torneio = TorneioChave & { arena_id: number; series: string[]; regional: boolean; aberto: boolean };
 const buscarTorneio = async (id: number) =>
-  (await sql<Torneio>("select id, arena_id, series, regional, data >= (now() at time zone 'America/Sao_Paulo')::date as aberto from torneios where id = $1", [id]))[0];
+  (await sql<Torneio>("select id, arena_id, series, regional, formato, pts_vitoria, pts_derrota, por_grupo, classificam, data >= (now() at time zone 'America/Sao_Paulo')::date as aberto from torneios where id = $1", [id]))[0];
+
+const sorteado = async (torneio: number, serie: string) => (await sql("select 1 from jogos where torneio_id = $1 and serie = $2 limit 1", [torneio, serie])).length > 0;
 
 /** Who may play: a student of a registered arena; for an internal tournament, of the organizing arena. */
 async function jogador(where: string, param: unknown, t: Torneio, voce = false) {
@@ -63,6 +71,7 @@ export async function inscrever(f: FormData) {
   if (!t.aberto) ir(rota, "erro", "As inscrições já fecharam.", "#inscricao");
   const categoria = txt(f, "serie");
   if (!t.series.includes(categoria)) ir(rota, "erro", "Escolha uma das categorias do torneio.", "#inscricao");
+  if (await sorteado(id, categoria)) ir(rota, "erro", "O chaveamento dessa categoria já foi sorteado. Fale com a organização.", "#inscricao");
   const eu = await jogador("u.id = $1", u.id, t, true);
   if (eu.erro) ir(rota, "erro", eu.erro, "#inscricao");
   if (!podeJogar(eu.j!.serie, categoria)) ir(rota, "erro", `Sua ficha está na ${eu.j!.serie === "Iniciante" ? "categoria Iniciante" : `Série ${eu.j!.serie}`}. Você pode jogar nela ou numa mais forte.`, "#inscricao");
@@ -92,6 +101,8 @@ export async function cancelarInscricao(f: FormData) {
   const u = await exigirUsuario(rota);
   const t = await buscarTorneio(id);
   if (!t?.aberto) ir(rota, "erro", "Esse torneio já aconteceu.", "#inscricao");
+  const [minha] = await sql<{ serie: string }>("select serie from inscricoes where torneio_id = $1 and aluno_id = $2", [id, u.id]);
+  if (minha && await sorteado(id, minha.serie)) ir(rota, "erro", "O chaveamento já foi sorteado. Para sair, fale com a organização.", "#inscricao");
   await sql("delete from inscricoes i using inscricoes eu where eu.torneio_id = $1 and eu.aluno_id = $2 and i.torneio_id = $1 and (i.aluno_id = eu.aluno_id or i.aluno_id = eu.parceiro_id)", [id, u.id]);
   ir(rota, "ok", "Inscrição cancelada.", "#inscricao");
 }
@@ -107,4 +118,32 @@ export async function salvarResultado(f: FormData) {
   // the pair shares one result
   await sql("update inscricoes i set colocacao = $3 from inscricoes eu where eu.torneio_id = $1 and eu.aluno_id = $2 and i.torneio_id = $1 and (i.aluno_id = eu.aluno_id or i.aluno_id = eu.parceiro_id)", [id, aluno, c || null]);
   ir(rota, "ok", "Resultado salvo. Os pontos já contam no ranking.", "#inscritos");
+}
+
+/* ------------------------------------------------------------ chaveamento */
+async function daArena(f: FormData) {
+  const id = num(f, "torneio_id"), rota = `/torneios/${id}`;
+  const u = await exigirUsuario(rota);
+  const t = await buscarTorneio(id);
+  if (!t || t.arena_id !== u.id) ir(rota, "erro", "Só a arena organizadora mexe no chaveamento.");
+  return { t: t!, rota };
+}
+
+export async function gerarChave(f: FormData) {
+  const { t, rota } = await daArena(f);
+  const serie = txt(f, "serie");
+  if (!t.series.includes(serie)) ir(rota, "erro", "Categoria inválida.", "#chave");
+  const ok = await tx((q) => montarChave(q, t, serie));
+  if (!ok) ir(rota, "erro", "Precisa de pelo menos duas duplas inscritas nessa categoria.", `#chave-${serie}`);
+  ir(rota, "ok", "Chaveamento sorteado. Lance os placares conforme os jogos acabam.", `#chave-${serie}`);
+}
+
+export async function salvarPlacar(f: FormData) {
+  const { t, rota } = await daArena(f);
+  const serie = txt(f, "serie"), jogo = num(f, "jogo_id");
+  const erro = f.get("apagar")
+    ? await tx((q) => apagarPlacar(q, t, jogo))
+    : await tx((q) => lancarPlacar(q, t, jogo, Math.min(99, Math.max(0, num(f, "ga"))), Math.min(99, Math.max(0, num(f, "gb")))));
+  if (erro) ir(rota, "erro", erro, `#chave-${serie}`);
+  ir(rota, "ok", f.get("apagar") ? "Placar apagado." : "Placar salvo.", `#chave-${serie}`);
 }

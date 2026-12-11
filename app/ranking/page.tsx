@@ -26,7 +26,7 @@ export default async function Ranking({ searchParams }: { searchParams: Promise<
   const link = (s: string, a = arena?.slug) => `/ranking?serie=${encodeURIComponent(s)}${a ? `&arena=${a}` : ""}`;
   return (
     <Shell largura="max-w-[900px]">
-      <p className="text-sm text-white/55">Pontos dos torneios dos últimos 12 meses · {Object.values(COLOCACOES).map(([n, p]) => `${n} ${p}`).join(", ")}</p>
+      <p className="text-sm tracking-wide text-[#e8d3a6]/75">Pontos dos torneios dos últimos 12 meses · {Object.values(COLOCACOES).map(([n, p]) => `${n} ${p}`).join(", ")}</p>
       <h1 className="mt-2 text-[clamp(40px,6vw,56px)] leading-[1] font-semibold tracking-[-0.035em]">Ranking{arena ? ` · ${arena.nome}` : ""}</h1>
       <nav aria-label="Séries" className="mt-8 flex flex-wrap gap-2">
         {SERIES.map((s) => <a key={s} href={link(s)} aria-current={s === serie ? "page" : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold ${s === serie ? "bg-[#ff6b2c] text-white" : "bg-white/[0.06] text-white/75 hover:bg-white/10"}`}>{nomeSerie(s)}</a>)}

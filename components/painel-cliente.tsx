@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import type { PainelReal, PaneGlass, PaneImages, PaneWallpaper } from "@/components/ui/pane-glass-workspace";
 
@@ -12,7 +11,7 @@ const settings = {
   userName: "Luana Prado",
   userRole: "Professora",
   accent: "orange",
-  wallpaper: "sand",
+  wallpaper: "praia",
   glass: "tinted",
   solid: false,
 };
@@ -33,34 +32,17 @@ const AVATARS: Partial<PaneImages> = {
   vikram: "data:image/webp;base64,UklGRrgDAABXRUJQVlA4IKwDAADQEwCdASpgAGAAPpVEm0klpCKhKdXcKLASiWMA1SVRPt4O6WXfujOm69O2WZuHErem6zosmd2ysDZhgR3BV2QMjJq5wcR/xboxOXyjCCOFogGKX2xFoKmBvDDLftDwrsi5vQ52IqfbUH8jhQBihVpovvtsKdFiHv2G81fc0N0ujpVqJKLvLL1bWOQOcypSRv/ypwzEe+jZ9FyhAtBvaZ06mJO2wF6gAAD+861SvDGQQQGQaHwC3NmGKPiKT/2mm8DNlBVuKW1fF9MOneC3V7iDar63sRIrqWzfFJssdZVh3h0cUNYT23TVLeOHwEpv9L5zhfDwdTi7WTjhcpMSpyfwSvcw9pT8lp8DXaz5+GZL+rnTlWCAFk0EQfbGccwogz+uxzDz7b/a1eU3MjfOrWpyeW/4rGW3yXImIHFwq4/i4jenxGhSTJlScc5j1+EhXkXfmzjByk2qrZLHQ/rGkLVx8eMMDWEUjKxXyrEjYn7SJsDDTNEEwKAlSCqluPA2x8SPq4wBOqDBsjZweAzGJE+DMxm4ioclAqcsPivmBxfn5sWhF4JJtsDu2xAHmFGcik+NxzQ8O4c94L622JT3zkzRzthTLvZZhUNHMtwfHqoBf3Yaj/tnUUuQFfnEUDYBmZITcyqUyH1Av3kwoXwyEqDUY2K1oxekxdhwzr7MXLVDOR+IR1QWWt9S8RENyzbs159XX5l7xBdWN8INh2HF3u9yuyFCblgfi9o1Ryxjzn+XLl51ZGQLmJaT8B2ZbnqTngZWi1vSbPk4FzSRToO3VAhyx5046OjYbIU7Naf6Hon4n3ibmHBOAugw0gO3kHoqGRQPc5VDWbyVOjEb79vlZt8B1RRzSyVum43YzjKpCUTCw/fmCpQPbqYmII+8jDzyRDQ4aUBujAR+bSsX1o1PX2zoYAuvDAPxRPO0btJnYSRL46Xf+q12XcXlsDxIHJWOvH9fpBwO4I90DnG6YGkVQhiDY7pNuoM5/eQuUCY2tFb0PT6sVqJ0fMD8R1YuuWgnHYN6kK7PV1h4KwFicQOnS2l1sE7iuLyiitZY1swIEqTK7qvZoQIYLb+Da2Gm+18lYOJu2IcOFIwpIMangas75fgprm/POL4NCCqIh82d5k5UAYZvLrrL+QNSNAQqEUvcRvF7N3diWVG/waEx9x/RvMQk0ssHSCmLRIAwmi7uD/3BM5vElCkVcgXAkWl/E37/tx/QkmH86CeMW2ha2LbXK3szXDlnywBzxHRiAAAA",
 };
 
-const WALLPAPERS: PaneWallpaper[] = ["ash", "sand", "sage", "aurora", "smoke", "tide", "bloom", "ember", "grove", "dusk"];
+const WALLPAPERS: PaneWallpaper[] = ["praia", "ash", "sand", "sage", "aurora", "smoke", "tide", "bloom", "ember", "grove", "dusk"];
 const GLASS: PaneGlass[] = ["tinted", "clear"];
-
-/** Pane always opens light, then follows the page's `dark` class only when it changes. */
-function usePageDark() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    const html = document.documentElement;
-    let last = html.classList.contains("dark");
-    const mo = new MutationObserver(() => {
-      const now = html.classList.contains("dark");
-      if (now !== last) { last = now; setDark(now); }
-    });
-    mo.observe(html, { attributes: true, attributeFilter: ["class"] });
-    return () => mo.disconnect();
-  }, []);
-  return dark;
-}
 
 export default function PainelCliente({ real, ...props }: Partial<typeof settings> & { real?: PainelReal }) {
   const s = { ...settings, ...props };
-  const dark = usePageDark();
   const wallpaper = WALLPAPERS.find((w) => w === s.wallpaper) ?? "ash";
   const glass = GLASS.find((g) => g === s.glass) ?? "tinted";
   return (
     <div className="min-h-screen w-full">
       <PaneDashboard workspace={s.workspace} userName={s.userName} userRole={s.userRole} accent={s.accent} wallpaper={wallpaper}
-        glass={glass} solid={s.solid} theme={dark ? "dark" : "light"} images={AVATARS} real={real} />
+        glass={glass} solid={s.solid} theme="dark" images={AVATARS} real={real} />
     </div>
   );
 }

@@ -70,7 +70,7 @@ export const IMAGES = {
 };
 export type PaneImages = Record<keyof typeof IMAGES, string>;
 
-export type PaneWallpaper = "ash" | "sand" | "sage" | "aurora" | "smoke" | "tide" | "bloom" | "ember" | "grove" | "dusk";
+export type PaneWallpaper = "praia" | "ash" | "sand" | "sage" | "aurora" | "smoke" | "tide" | "bloom" | "ember" | "grove" | "dusk";
 export type PaneAccent = "blue" | "purple" | "pink" | "orange" | "green" | "graphite";
 export type PaneGlass = "tinted" | "clear";
 
@@ -232,6 +232,11 @@ interface WallSet { c: string[]; line: number; bub: number }
 const flatWall = (c: string): WallSet => ({ c: Array<string>(10).fill(c), line: 0, bub: 0 });
 const wall = (c: string[], line = 1, bub = 1): WallSet => ({ c, line, bub });
 const WALLS: Record<PaneWallpaper, Record<Theme, WallSet>> = {
+  // The landing page's sunset over the court: night sky, sunset orange, sea and sand.
+  praia: {
+    light: wall(["#fbe9d4", "#f3dcc0", "#ffb070", "#ff6b2c", "#e8d3a6", "#c99b68", "#7fb3c8", "#2a4f63", "#ffd9a0", "#c2563a"], 0.7, 0.6),
+    dark: wall(["#0a1016", "#0f1923", "#7a3420", "#2a140c", "#a8482a", "#3a1a10", "#1e3a4a", "#0c1f2b", "#5a4030", "#22180f"], 0.4, 0.35),
+  },
   ash: { light: flatWall("#e4e4e7"), dark: flatWall("#232428") },
   sand: { light: flatWall("#f6e4d2"), dark: flatWall("#3a2a1e") },
   sage: { light: flatWall("#dde9dc"), dark: flatWall("#1f2c23") },
@@ -265,7 +270,7 @@ const WALLS: Record<PaneWallpaper, Record<Theme, WallSet>> = {
   },
 };
 const WALL_KEYS = ["--w-bg1", "--w-bg2", "--w-a1", "--w-a2", "--w-b1", "--w-b2", "--w-c1", "--w-c2", "--w-d1", "--w-d2"];
-const WALLPAPERS: [PaneWallpaper, string][] = [["ash", "Cinza"], ["sand", "Areia"], ["sage", "Sálvia"], ["aurora", "Aurora"], ["smoke", "Fumaça"], ["tide", "Maré"], ["bloom", "Flor"], ["ember", "Brasa"], ["grove", "Bosque"], ["dusk", "Crepúsculo"]];
+const WALLPAPERS: [PaneWallpaper, string][] = [["praia", "Praia"], ["ash", "Cinza"], ["sand", "Areia"], ["sage", "Sálvia"], ["aurora", "Aurora"], ["smoke", "Fumaça"], ["tide", "Maré"], ["bloom", "Flor"], ["ember", "Brasa"], ["grove", "Bosque"], ["dusk", "Crepúsculo"]];
 const wallVarsOf = (w: PaneWallpaper, t: Theme) => {
   const set = (WALLS[w] ?? WALLS.ash)[t];
   const o: Record<string, string> = { "--w-line": String(set.line), "--w-bub": String(set.bub) };

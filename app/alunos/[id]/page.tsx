@@ -29,7 +29,7 @@ export default async function FichaAluno({ params, searchParams }: P) {
       <Link href="/alunos" className="text-sm text-white/55 hover:text-white">← Alunos</Link>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-white/55">{a.arena}</p>
+          <p className="text-sm tracking-wide text-[#e8d3a6]/75">{a.arena}</p>
           <h1 className="mt-1 text-4xl font-semibold tracking-[-0.03em]">{a.nome}</h1>
         </div>
         {a.whatsapp && <a href={whatsLink(a.whatsapp, `Oi ${a.nome.split(" ")[0]}! Atualizei sua ficha na Areia Pro.`)} className={btnGhost}>WhatsApp</a>}

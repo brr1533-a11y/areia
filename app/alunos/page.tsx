@@ -21,7 +21,7 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<R
     <Shell largura="max-w-[900px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-white/55">{alunos.length} aluno{alunos.length === 1 ? "" : "s"} nas suas arenas</p>
+          <p className="text-sm tracking-wide text-[#e8d3a6]/75">{alunos.length} aluno{alunos.length === 1 ? "" : "s"} nas suas arenas</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">Alunos e séries</h1>
         </div>
         <div className="flex flex-wrap gap-2"><a href="/agenda" className={btnGhost}>Agenda</a><a href="/ranking" className={btnGhost}>Ranking</a></div>

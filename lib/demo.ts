@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { token, type Papel } from "./auth";
 import { tx } from "./db";
 import { inicioBR } from "./validar";
+import { lancarPlacar, montarChave, type TorneioChave } from "./chave-db";
 
 /** One-click demo login is on unless LOGIN_DEMO=0 (set that on Render to go back to e-mail and password only). */
 export const demoLigado = () => process.env.LOGIN_DEMO !== "0";
@@ -57,8 +58,38 @@ async function criar(q: Q) {
   return { arena, prof, alunos };
 }
 
+const EXTRAS = ["Lia Torres", "Caio Nunes", "Mel Duarte", "Enzo Lopes", "Nina Alves", "Gui Rocha", "Lara Pinto", "Davi Moura", "Isa Freitas", "Leo Barros", "Clara Reis"];
+
+/** More students and a finished bracket tournament, so groups and knockout have something to show. */
+async function torneioComChave(q: Q, arena: number, prof: number, alunos: number[]) {
+  if (alunos.length < 5 + EXTRAS.length) {
+    const hash = await bcrypt.hash(token(), 4);
+    for (const [i, nome] of EXTRAS.entries()) {
+      if (i + 5 < alunos.length) continue;
+      const [{ id }] = await q<{ id: number }>("insert into usuarios (papel, nome, email, senha_hash, slug, cidade, arena_id) values ('aluno',$1,$2,$3,$4,'Santos',$5) returning id",
+        [nome, `extra${i}@demo.areiapro`, hash, `${nome.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").replace(/ /g, "-")}-demo`, arena]);
+      await q("insert into fichas (aluno_id, serie, professor_id) values ($1,$2,$3)", [id, i % 3 ? "B" : "C", prof]);
+      alunos.push(id);
+    }
+  }
+  if ((await q("select 1 from torneios where arena_id = $1 and nome = 'Copa da Areia'", [arena])).length) return;
+  const [t] = await q<TorneioChave>(
+    "insert into torneios (arena_id, nome, data, series, regional, descricao, formato, pts_vitoria, pts_derrota, por_grupo, classificam) values ($1,'Copa da Areia',$2,'{B}',false,'Torneio de demonstração: dois grupos de quatro duplas e mata-mata.','grupos',3,0,4,2) returning *",
+    [arena, dia(-6)]);
+  const pares = [[0, 1], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 2], [3, 4]];
+  for (const [a, b] of pares) await q("insert into inscricoes (torneio_id, aluno_id, parceiro_id, serie) values ($1,$2,$3,'B'),($1,$3,$2,'B')", [t.id, alunos[a], alunos[b]]);
+  await montarChave(q, t, "B", false);
+  // play every game: the pair with the lower id wins, so the demo student's pair takes the cup
+  for (let rodada = 0; rodada < 30; rodada++) {
+    const abertos = await q<{ id: number; a: number; b: number }>("select id, a, b from jogos where torneio_id = $1 and a is not null and b is not null and vencedor is null order by id", [t.id]);
+    if (!abertos.length) break;
+    for (const g of abertos) { const perde = 2 + ((g.a + g.b) % 3); await lancarPlacar(q, t, g.id, g.a < g.b ? 6 : perde, g.a < g.b ? perde : 6); }
+  }
+}
+
 /** Upcoming lessons and tournament, topped up on each demo login so the demo never goes stale. */
 async function renovar(q: Q, arena: number, prof: number, alunos: number[]) {
+  await torneioComChave(q, arena, prof, alunos);
   const [{ n }] = await q<{ n: number }>("select count(*)::int as n from horarios where professor_id = $1 and inicio > now()", [prof]);
   if (n < 3) {
     const slots: [number, string, string, number][] = [[0, "18:00", "particular", 1], [1, "07:00", "grupo", 4], [1, "18:00", "particular", 1], [2, "19:00", "experimental", 1], [3, "07:00", "grupo", 4], [5, "09:00", "particular", 1]];
@@ -72,8 +103,10 @@ async function renovar(q: Q, arena: number, prof: number, alunos: number[]) {
   }
   const [prox] = await q("select 1 from torneios where arena_id = $1 and data >= (now() at time zone 'America/Sao_Paulo')::date", [arena]);
   if (!prox) {
-    const [{ id }] = await q<{ id: number }>("insert into torneios (arena_id, nome, data, series, regional, descricao) values ($1,'Torneio de Verão',$2,'{A,B,C,D}',true,'Regional de demonstração. Início às 8h, premiação para campeões e vices.') returning id", [arena, dia(14)]);
+    const [{ id }] = await q<{ id: number }>("insert into torneios (arena_id, nome, data, series, regional, descricao, formato) values ($1,'Torneio de Verão',$2,'{A,B,C,D}',true,'Regional de demonstração. Início às 8h, premiação para campeões e vices. Inscrições abertas: a arena sorteia a chave quando fecharem.','grupos') returning id", [arena, dia(14)]);
     await q("insert into inscricoes (torneio_id, aluno_id, parceiro_id, serie) values ($1,$2,$3,'A'),($1,$3,$2,'A')", [id, alunos[2], alunos[1]]);
+    // five pairs in Série B, ready to draw; the demo student (alunos[0]) stays free to sign up
+    for (let k = 5; k + 1 < Math.min(alunos.length, 15); k += 2) await q("insert into inscricoes (torneio_id, aluno_id, parceiro_id, serie) values ($1,$2,$3,'B'),($1,$3,$2,'B')", [id, alunos[k], alunos[k + 1]]);
   }
 }
 
