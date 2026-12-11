@@ -18,6 +18,8 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 
 O site precisa de `DATABASE_URL` (Postgres). Sem ela, as páginas públicas abrem, mas entrar e cadastrar mostram um aviso pedindo o banco. No Render: crie um Postgres (Free), copie a **Internal Database URL** e cole em `DATABASE_URL` no serviço web.
 
+Pode ser o mesmo Postgres de outro projeto: todas as tabelas do site ficam no schema `areia`, separadas das tabelas do outro projeto.
+
 ## Entrada de demonstração
 
 A tela `/entrar` aceita logins de teste com usuário e senha iguais: `pai1` (professor), `arena1` (arena) e `aluno1` (aluno). Também mostra três botões: entrar como arena, professor ou aluno. Eles abrem contas de demonstração (e-mails `@demo.areiapro`), criadas sozinhas no primeiro clique com aulas, fichas e torneios de exemplo. Contas reais continuam entrando com e-mail e senha, no link abaixo dos botões. Para desligar os botões, crie no Render a variável `LOGIN_DEMO=0`.
