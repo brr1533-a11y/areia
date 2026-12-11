@@ -16,7 +16,7 @@ Plataforma de beach tennis para arenas, professores e alunos. Next.js 16, Tailwi
 
 ## Sem banco configurado
 
-O site precisa de `DATABASE_URL` (Postgres). Sem ela, as páginas públicas abrem, mas entrar e cadastrar mostram um aviso pedindo o banco. No Render: crie um Postgres (Free), copie a **Internal Database URL** e cole em `DATABASE_URL` no serviço web.
+Sem `DATABASE_URL`, o site usa um Postgres embutido (PGlite) na memória do próprio servidor, então os logins de teste funcionam sem configurar nada. Os dados somem a cada reinício ou deploy. Para caber nos 512MB do plano grátis do Render, ele parte de uma pasta de dados pronta (`db/base-pglite.tgz`; gere de novo com `node db/gerar-base.mjs` ao atualizar o pacote) e o `npm run start` liga o Node com `--liftoff-only`. Para guardar contas de verdade, configure `DATABASE_URL` com um Postgres.
 
 Pode ser o mesmo Postgres de outro projeto: todas as tabelas do site ficam no schema `areia`, separadas das tabelas do outro projeto.
 

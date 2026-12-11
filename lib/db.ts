@@ -1,8 +1,11 @@
 import "server-only";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Pool } from "pg";
+import type { PGlite } from "@electric-sql/pglite";
 
 // One pool per server process. DATABASE_URL may carry ?sslmode=require (Supabase, Render external URL).
-const g = globalThis as unknown as { pool?: Promise<Pool>; ready?: Promise<unknown> };
+const g = globalThis as unknown as { pool?: Promise<Pool>; lite?: Promise<PGlite>; ready?: Promise<unknown> };
 const url = process.env.DATABASE_URL?.trim();
 // Render's External URL and other hosted databases require SSL; the Internal URL (host without dots) and localhost do not.
 const remoto = (u: string) => { try { const h = new URL(u).hostname; return h.includes(".") && h !== "127.0.0.1" && !u.includes("sslmode="); } catch { return false; } };
@@ -13,9 +16,18 @@ function criarPool(u: string) {
   p.on("connect", (c) => { c.query(`set search_path to ${ESQUEMA}`).catch(() => {}); });
   return p;
 }
-// An embedded database (PGlite) was tried here: it alone uses ~450MB and crashed Render's 512MB free plan.
-const semBanco = () => new Error("DATABASE_URL não configurada no servidor. Crie um Postgres e cole a URL na variável DATABASE_URL.");
-const pool = () => (g.pool ??= url ? Promise.resolve(criarPool(url)) : Promise.reject(semBanco()));
+const pool = () => (g.pool ??= Promise.resolve(criarPool(url!)));
+// Without DATABASE_URL the site runs on PGlite, a Postgres embedded in the process, so the test logins work with no setup.
+// It needs node --liftoff-only (see package.json "start") to fit Render's 512MB free plan.
+// shortcut: PGlite data lives in memory and is lost on each restart or deploy; set DATABASE_URL for real accounts.
+const lite = () => (g.lite ??= import("@electric-sql/pglite").then(async ({ PGlite }) => {
+  // Starts from a ready data dir (db/gerar-base.mjs) to skip initdb, and with small buffers: either alone would pass 512MB.
+  const loadDataDir = new Blob([readFileSync(join(process.cwd(), "db/base-pglite.tgz"))]);
+  const startParams = [...PGlite.defaultStartParams, "-c", "shared_buffers=8MB", "-c", "work_mem=1MB", "-c", "temp_buffers=1MB"];
+  const db = await PGlite.create("memory://", { loadDataDir, startParams });
+  await db.exec(`create schema if not exists ${ESQUEMA}; set search_path to ${ESQUEMA}`);
+  return db;
+}));
 
 // shortcut: schema is created on first use with IF NOT EXISTS; switch to real migrations once tables need to change shape.
 const SCHEMA = `
@@ -105,12 +117,12 @@ create table if not exists sessoes (
 );`;
 
 async function pronto() {
-  await (g.ready ??= pool().then((p) => p.query(SCHEMA)).catch((e) => { g.ready = undefined; throw e; }));
+  await (g.ready ??= (url ? pool().then((p) => p.query(SCHEMA)) : lite().then((db) => db.exec(SCHEMA))).catch((e) => { g.ready = undefined; throw e; }));
 }
 
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   await pronto();
-  return (await (await pool()).query(text, params)).rows as T[];
+  return url ? ((await (await pool()).query(text, params)).rows as T[]) : ((await (await lite()).query(text, params)).rows as T[]);
 }
 
 type Q = <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>;
@@ -118,6 +130,7 @@ type Q = <R = Record<string, unknown>>(text: string, params?: unknown[]) => Prom
 /** Runs fn inside one transaction on one connection; rolls back if fn throws. */
 export async function tx<T>(fn: (q: Q) => Promise<T>): Promise<T> {
   await pronto();
+  if (!url) return (await lite()).transaction((t) => fn(async (text, params = []) => (await t.query(text, params)).rows as never));
   const c = await (await pool()).connect();
   try {
     await c.query("begin");
