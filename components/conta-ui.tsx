@@ -4,7 +4,7 @@ import { usuarioAtual } from "@/lib/auth";
 
 export const btn = "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#ff6b2c] px-6 font-semibold text-white transition hover:bg-[#ff7d45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb070] disabled:cursor-not-allowed disabled:opacity-40";
 export const btnGhost = "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 px-6 font-semibold text-white transition hover:bg-white/10";
-export const input = "h-12 w-full rounded-xl border border-white/15 bg-white/5 px-4 text-base text-white placeholder:text-white/35 focus:border-[#ff8a50] focus:outline-none";
+export const input = "h-12 w-full min-w-0 rounded-xl [&::-webkit-date-and-time-value]:text-left border border-white/15 bg-white/5 px-4 text-base text-white placeholder:text-white/35 focus:border-[#ff8a50] focus:outline-none";
 export const card = "rounded-3xl border border-white/10 bg-[#0d1620]/70 p-6 shadow-[0_1px_0_rgba(255,176,112,0.08)_inset] backdrop-blur-sm md:p-8";
 
 /** Every inner page wears the landing page's look: night sky, a sunset glow at the top, the floating pill nav and the same footer. */
@@ -15,7 +15,7 @@ export async function Shell({ children, largura = "max-w-[560px]" }: { children:
     <div className="relative isolate flex min-h-screen flex-col overflow-x-clip bg-[#0a1016] text-white [font-family:Inter,system-ui,sans-serif]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(55%_70%_at_78%_0%,rgba(255,107,44,0.30),transparent_70%),radial-gradient(40%_50%_at_10%_0%,rgba(42,79,99,0.45),transparent_70%),linear-gradient(180deg,#1b2433_0%,rgba(10,16,22,0)_100%)]" />
       <header className="sticky top-0 z-30 px-3 pt-3">
-        <nav className="mx-auto flex max-w-[1200px] items-center gap-1 rounded-full border border-white/10 bg-[#0a1016]/60 py-2 pr-2 pl-4 backdrop-blur-md sm:pl-5 sm:gap-2">
+        <nav className="mx-auto flex max-w-[1200px] items-center gap-1 rounded-full border border-white/10 bg-[#0a1016]/85 py-2 pr-2 pl-4 backdrop-blur-md sm:pl-5 sm:gap-2">
           <Link href="/" className="mr-auto text-lg font-bold tracking-tight">Areia<span className="text-[#ff6b2c]">Pro</span></Link>
           {u && <a href="/painel" className={link}>Painel</a>}
           <Link href="/torneios" className={link}>Torneios</Link>

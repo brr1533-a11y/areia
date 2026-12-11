@@ -11,7 +11,7 @@ const settings = {
   userName: "Luana Prado",
   userRole: "Professora",
   accent: "orange",
-  wallpaper: "praia",
+  wallpaper: "sand",
   glass: "tinted",
   solid: false,
 };
@@ -42,7 +42,7 @@ export default function PainelCliente({ real, ...props }: Partial<typeof setting
   return (
     <div className="min-h-screen w-full">
       <PaneDashboard workspace={s.workspace} userName={s.userName} userRole={s.userRole} accent={s.accent} wallpaper={wallpaper}
-        glass={glass} solid={s.solid} theme="dark" images={AVATARS} real={real} />
+        glass={glass} solid={s.solid} theme="light" images={AVATARS} real={real} />
     </div>
   );
 }

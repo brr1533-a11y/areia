@@ -112,6 +112,49 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
   };
 }
 
+/** Agenda tab, inside the panel: the account's lessons; creating slots and answering requests stay on /agenda. */
+async function agenda(u: Usuario): Promise<PainelPagina> {
+  const col = u.papel === "professor" ? "h.professor_id" : "h.arena_id";
+  if (u.papel !== "aluno") {
+    const aulas = await sql<{ inicio: Date; quadra: number; vagas: number; quem: string; nomes: string | null; ocupadas: number; pend: number; hoje: boolean; semana: boolean }>(
+      `select h.inicio, h.quadra, h.vagas, ${u.papel === "professor" ? "a.nome" : "p.nome"} as quem,
+         string_agg(coalesce(al.nome, r.nome_avulso), ', ') filter (where r.status in ('pendente', 'confirmada')) as nomes,
+         count(r.id) filter (where r.status in ('pendente', 'confirmada'))::int as ocupadas,
+         count(r.id) filter (where r.status = 'pendente')::int as pend,
+         (h.inicio at time zone 'America/Sao_Paulo')::date = (now() at time zone 'America/Sao_Paulo')::date as hoje,
+         h.inicio < now() + interval '7 days' as semana
+       from horarios h join usuarios a on a.id = h.arena_id join usuarios p on p.id = h.professor_id
+       left join reservas r on r.horario_id = h.id left join usuarios al on al.id = r.aluno_id
+       where ${col} = $1 and h.inicio > now() - interval '2 hours' and h.inicio < now() + interval '30 days'
+       group by h.id, a.nome, p.nome order by h.inicio limit 60`, [u.id]);
+    const pend = aulas.filter((a) => a.pend), href = u.papel === "professor" ? "/agenda" : undefined;
+    const item = (a: (typeof aulas)[number]) => ({ a: quando(a.inicio), b: `${a.quem} · quadra ${a.quadra} · ${a.nomes ?? "sem alunos ainda"}`,
+      tag: a.pend ? plural(a.pend, "pedido") : a.ocupadas >= a.vagas ? "Lotada" : `${a.vagas - a.ocupadas} livre${a.vagas - a.ocupadas === 1 ? "" : "s"}`, href });
+    return {
+      titulo: "Agenda", sub: u.papel === "professor" ? "Suas aulas dos próximos 30 dias" : "Aulas da arena nos próximos 30 dias",
+      stats: [{ label: "Hoje", valor: String(aulas.filter((a) => a.hoje).length) }, { label: "Esta semana", valor: String(aulas.filter((a) => a.semana).length) }, { label: "Pedidos", valor: String(pend.reduce((s, a) => s + a.pend, 0)) }],
+      listas: [
+        { titulo: "Próximas aulas", vazio: u.papel === "professor" ? "Nenhum horário aberto ainda." : "Os professores ainda não abriram horários.", acao: href ? { label: "Abrir horário", href } : undefined, itens: aulas.slice(0, 20).map(item) },
+        { titulo: "Pedidos esperando resposta", vazio: "Nenhum pedido pendente.", acao: href ? { label: "Responder", href } : undefined, itens: pend.map(item) },
+      ],
+    };
+  }
+  const aulas = await sql<{ inicio: Date; status: string; professor: string; arena: string; futura: boolean }>(
+    `select h.inicio, r.status, p.nome as professor, a.nome as arena, h.inicio > now() as futura from reservas r join horarios h on h.id = r.horario_id
+     join usuarios p on p.id = h.professor_id join usuarios a on a.id = h.arena_id
+     where r.aluno_id = $1 and r.status in ('pendente', 'confirmada') and h.inicio > now() - interval '60 days' order by h.inicio`, [u.id]);
+  const prox = aulas.filter((a) => a.futura), feitas = aulas.filter((a) => !a.futura && a.status === "confirmada").reverse();
+  return {
+    titulo: "Agenda", sub: prox[0] ? `Próxima aula ${quando(prox[0].inicio)}` : "Nenhuma aula marcada",
+    stats: [{ label: "Marcadas", valor: String(prox.length) }, { label: "Esperando", valor: String(prox.filter((a) => a.status === "pendente").length) }, { label: "Feitas (60 dias)", valor: String(feitas.length) }],
+    listas: [
+      { titulo: "Próximas aulas", vazio: "Escolha um horário livre na página de um professor da sua arena.", acao: { label: "Marcar aula", href: "/conta#aulas" },
+        itens: prox.map((a) => ({ a: quando(a.inicio), b: `${a.professor} · ${a.arena}`, tag: a.status === "confirmada" ? "Confirmada" : "Esperando", href: "/conta#aulas" })) },
+      { titulo: "Aulas feitas", sub: "Últimos 60 dias", vazio: "Nenhuma aula nos últimos 60 dias.", itens: feitas.slice(0, 10).map((a) => ({ a: quando(a.inicio), b: `${a.professor} · ${a.arena}` })) },
+    ],
+  };
+}
+
 export async function painelReal(u: Usuario): Promise<{ real: PainelReal; workspace: string }> {
   const { real, workspace } = await inicio(u);
   const extra = u.papel === "professor" ? await professorExtra(u) : u.papel === "aluno" ? await alunoExtra(u) : await arenaExtra(u);
@@ -119,12 +162,11 @@ export async function painelReal(u: Usuario): Promise<{ real: PainelReal; worksp
   const torneiosPg: PainelPagina = { titulo: "Torneios", sub: "Só para alunos de arenas cadastradas", stats: [], listas: [proximos, { titulo: "Ranking", sub: "Pontos dos torneios por série", vazio: "",
     itens: SERIES.map((s) => ({ a: nomeSerie(s), href: `/ranking?serie=${encodeURIComponent(s)}` })) }] };
   const links: PainelReal["links"] = {
-    calendar: u.papel === "professor" ? "/agenda" : u.papel === "aluno" ? "/conta#aulas" : `/arena/${u.slug}`,
     projects: u.papel === "arena" ? `/ranking?arena=${u.slug}` : "/ranking",
     team: u.papel === "professor" ? "/alunos" : u.papel === "aluno" ? "/conta#ficha" : "/conta#professores",
     settings: "/conta",
   };
-  return { workspace, real: { ...real, ...extra, torneios: torneiosPg, links } };
+  return { workspace, real: { ...real, ...extra, agenda: await agenda(u), torneios: torneiosPg, links } };
 }
 
 type Extra = Pick<PainelReal, "treinos" | "desempenho" | "turmas">;

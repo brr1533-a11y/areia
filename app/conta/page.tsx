@@ -26,26 +26,27 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
      where r.aluno_id = $1 and h.inicio > now() - interval '3 hours' and r.status in ('pendente', 'confirmada', 'recusada') order by h.inicio limit 50`, [u.id]) : [];
   const [ficha] = u.papel === "aluno" ? await sql<Ficha>(FICHA_SQL, [u.id]) : [];
   const arenas = u.papel === "aluno" ? await sql<Item>("select id, nome, slug, cidade from usuarios where papel = 'arena' and (email not like '%@demo.areiapro' or id = $1) order by nome", [u.arena_id]) : [];
+  const chip = "inline-flex h-10 items-center rounded-full border border-white/15 px-4 text-sm font-semibold text-white transition hover:bg-white/10";
   return (
     <Shell largura="max-w-[760px]">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="grid gap-5">
         <div>
-          <span className="rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm font-semibold text-[#ffb070]">{PAPEL_NOME[u.papel]}</span>
+          <span className="inline-block rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm font-semibold text-[#ffb070]">{PAPEL_NOME[u.papel]}</span>
           <h1 className="mt-3 text-4xl font-semibold tracking-[-0.03em]">Olá, {u.papel === "arena" ? u.nome : u.nome.split(" ")[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          {publica && <a href={publica} className={btnGhost}>Ver minha página</a>}
-          <a href="/painel" className={btnGhost}>Painel</a>
-          {u.papel === "professor" && <><a href="/agenda" className={btnGhost}>Agenda</a><Link href="/alunos" className={btnGhost}>Alunos</Link></>}
-          {u.papel === "arena" && <Link href="/torneios#novo" className={btnGhost}>Torneios</Link>}
-          {u.papel === "aluno" && <Link href="/torneios" className={btnGhost}>Torneios</Link>}
-          <form action={sair}><button className={btnGhost}>Sair</button></form>
+          {publica && <a href={publica} className={chip}>Ver minha página</a>}
+          <a href="/painel" className={chip}>Painel</a>
+          {u.papel === "professor" && <><a href="/agenda" className={chip}>Agenda</a><Link href="/alunos" className={chip}>Alunos</Link></>}
+          {u.papel === "arena" && <Link href="/torneios#novo" className={chip}>Torneios</Link>}
+          {u.papel === "aluno" && <Link href="/torneios" className={chip}>Torneios</Link>}
+          <form action={sair}><button className={`${chip} text-white/60`}>Sair</button></form>
         </div>
       </div>
       <div className="mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
 
       {u.papel === "aluno" && (
-        <section id="aulas" className={`${card} mt-6 scroll-mt-6`}>
+        <section id="aulas" className={`${card} mt-6 scroll-mt-24`}>
           <h2 className="text-xl font-semibold">Minhas aulas</h2>
           {aulas.length ? (
             <ul className="mt-4 divide-y divide-white/10">
@@ -65,7 +66,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
       )}
 
       {u.papel === "aluno" && (
-        <section id="ficha" className={`${card} mt-6 scroll-mt-6`}>
+        <section id="ficha" className={`${card} mt-6 scroll-mt-24`}>
           <h2 className="mb-4 text-xl font-semibold">Minha ficha</h2>
           {ficha ? <FichaVista f={ficha} /> : <p className="text-white/55">{u.arena_id ? "Seu professor ainda não preencheu sua ficha. Ela mostra sua série e o que treinar para evoluir." : "Escolha sua arena abaixo. Depois os professores dela preenchem sua ficha e sua série."}</p>}
         </section>

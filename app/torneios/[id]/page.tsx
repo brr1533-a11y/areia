@@ -58,7 +58,7 @@ export default async function Torneio({ params, searchParams }: P) {
       {t.descricao && <p className={`${card} mt-6 whitespace-pre-line text-white/75`}>{t.descricao}</p>}
 
       <div className="sticky top-3 z-20 mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
-      <section id="inscricao" className="mt-4 scroll-mt-6">
+      <section id="inscricao" className="mt-4 scroll-mt-24">
         {aberto && !organizador && (
           minha ? (
             <div className={`${card} mt-4 flex flex-wrap items-center justify-between gap-4`}>
@@ -89,14 +89,14 @@ export default async function Torneio({ params, searchParams }: P) {
         {organizador && duplas.length > 0 && <p className="mt-4 text-white/70">Sorteie a chave de cada categoria abaixo e lance os placares: a classificação, o mata-mata e os pontos do ranking saem sozinhos.</p>}
       </section>
 
-      <section id="chave" className="mt-10 scroll-mt-6">
+      <section id="chave" className="mt-10 scroll-mt-24">
         <h2 className="text-2xl font-semibold tracking-[-0.02em]">Chaveamento</h2>
         {t.series.map((s) => (
           <Chave key={s} t={t} serie={s} jogos={jogos.filter((j) => j.serie === s)} nomes={nomes} duplas={duplas.filter((d) => d.serie === s).length} organizador={organizador} />
         ))}
       </section>
 
-      <section id="inscritos" className="mt-10 scroll-mt-6">
+      <section id="inscritos" className="mt-10 scroll-mt-24">
         <h2 className="text-2xl font-semibold tracking-[-0.02em]">Duplas inscritas</h2>
         {!duplas.length && <p className="mt-3 text-white/55">Ninguém inscrito ainda.</p>}
         {t.series.map((s) => {

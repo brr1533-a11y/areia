@@ -106,13 +106,14 @@ export interface PainelPagina {
   listas: { titulo: string; sub?: string; vazio: string; acao?: { label: string; href: string }; itens: { a: string; b?: string; tag?: string; href?: string; pct?: number }[] }[];
 }
 export interface PainelReal extends PainelPagina {
+  agenda: PainelPagina;
   treinos: PainelPagina;
   desempenho: PainelPagina;
   torneios: PainelPagina;
   /** Sidebar "Turmas": the account's own series. */
   turmas: { label: string; href: string; n?: number }[];
-  /** Tabs that open a real page of the site instead of a panel view (Agenda, Turmas, Alunos, Ajustes). */
-  links: Partial<Record<"calendar" | "projects" | "team" | "settings", string>>;
+  /** Tabs that open a real page of the site instead of a panel view (Turmas, Alunos, Ajustes). */
+  links: Partial<Record<"projects" | "team" | "settings", string>>;
 }
 
 /* ------------------------------------------------------------------ types */
@@ -2839,7 +2840,7 @@ export default function PaneDashboard({
       adding={adding} setAdding={setAdding} onAdd={addTask} fresh={fresh} celebrate={celebrate} />,
     tourn: real ? <RealHome r={real.torneios} reserve={reserve} /> : <TournView img={img} today={today} reserve={reserve} notify={notify} />,
     insights: real ? <RealHome r={real.desempenho} reserve={reserve} /> : <InsightsView img={img} today={today} reserve={reserve} />,
-    calendar: <LockedView id="calendar" today={today} reserve={reserve} />,
+    calendar: real ? <RealHome r={real.agenda} reserve={reserve} /> : <LockedView id="calendar" today={today} reserve={reserve} />,
     projects: <LockedView id="projects" today={today} reserve={reserve} />,
     team: <LockedView id="team" today={today} reserve={reserve} />,
     settings: <SettingsView uid={uid} img={img} reserve={reserve} look={look} setLook={setLook} profile={profile} setProfile={setProfile} alerts={alerts} setAlerts={setAlerts} notify={notify} />,

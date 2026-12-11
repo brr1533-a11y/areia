@@ -40,7 +40,7 @@ export default async function Torneios({ searchParams }: { searchParams: Promise
       <div className="mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
 
       {u?.papel === "arena" && (
-        <form id="novo" action={criarTorneio} className={`${card} mt-6 grid scroll-mt-6 gap-5`}>
+        <form id="novo" action={criarTorneio} className={`${card} mt-6 grid scroll-mt-24 gap-5`}>
           <h2 className="text-xl font-semibold">Criar torneio</h2>
           <div className="grid gap-5 sm:grid-cols-[1fr_200px]">
             <Campo label="Nome"><input name="nome" required minLength={3} maxLength={80} placeholder="Torneio de Verão" className={input} /></Campo>
