@@ -18,7 +18,7 @@ export default async function Painel() {
     return (
       <Shell>
         <h1 className="text-3xl font-semibold">Não consegui montar o painel</h1>
-        <p role="alert" className="mt-4 rounded-xl bg-red-500/15 px-4 py-3 text-red-200">{String((e as Error)?.message ?? e).slice(0, 200)}</p>
+        <p role="alert" className="mt-4 rounded-xl bg-red-500/15 px-4 py-3 text-red-700">{String((e as Error)?.message ?? e).slice(0, 200)}</p>
         <p className="mt-4 text-white/60">Tente recarregar. Se continuar, mande esta mensagem para o suporte. <a href="/conta" className="underline">Ir para a conta</a></p>
       </Shell>
     );

@@ -49,7 +49,7 @@ export default async function Cadastro({ searchParams }: { searchParams: Promise
         )}
         <button className={btn}>Criar conta</button>
       </form>
-      <p className="mt-6 text-center text-white/60">Já tem conta? <a href={q.convite ? `/entrar?voltar=/convite/${encodeURIComponent(q.convite)}` : "/entrar"} className="font-semibold text-[#ffb070] hover:underline">Entrar</a></p>
+      <p className="mt-6 text-center text-white/60">Já tem conta? <a href={q.convite ? `/entrar?voltar=/convite/${encodeURIComponent(q.convite)}` : "/entrar"} className="font-semibold text-[#b9440c] hover:underline">Entrar</a></p>
     </Shell>
   );
 }

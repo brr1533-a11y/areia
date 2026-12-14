@@ -49,7 +49,7 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
         sub: `${plural(hoje, "aula")} hoje · ${pend ? plural(pend, "pedido") + " esperando você" : "nenhum pedido pendente"}`,
         stats: [{ label: "Aulas hoje", valor: String(hoje) }, { label: "Pedidos", valor: String(pend) }, { label: "Alunos", valor: String(alunos) }],
         listas: [
-          { titulo: "Próximas aulas", vazio: "Nenhum horário aberto. Abra horários na agenda.", acao: { label: "Agenda", href: "/agenda" },
+          { titulo: "Próximas aulas", vazio: "Nenhum horário aberto. Abra horários na agenda.", acao: { label: "Agenda", href: "/painel#agenda" },
             itens: aulas.slice(0, 6).map((a) => ({ a: quando(a.inicio), b: `${a.arena} · ${a.nomes ?? "sem alunos ainda"}`, tag: a.pend ? plural(a.pend, "pedido") : a.ocupadas >= a.vagas ? "Lotada" : `${a.vagas - a.ocupadas} livre${a.vagas - a.ocupadas === 1 ? "" : "s"}`, href: "/agenda" })) },
           { titulo: "Alunos por série", sub: plural(alunos, "aluno") + " nas suas arenas", vazio: "Os alunos aparecem quando escolhem uma das suas arenas.", acao: { label: "Fichas", href: "/alunos" },
             itens: series.sort((a, b) => a.serie.localeCompare(b.serie)).map((x) => ({ a: nomeSerie(x.serie), tag: plural(x.n, "aluno"), href: "/alunos" })) },
@@ -113,7 +113,38 @@ async function inicio(u: Usuario): Promise<{ real: PainelPagina; workspace: stri
 }
 
 /** Agenda tab, inside the panel: the account's lessons; creating slots and answering requests stay on /agenda. */
-async function agenda(u: Usuario): Promise<PainelPagina> {
+type Evento = PainelReal["agenda"]["eventos"][number];
+const COR_TIPO: Record<string, Evento["cor"]> = { particular: "blue", grupo: "green", experimental: "purple" };
+
+/** Every lesson from 60 days back to 90 ahead, for the Agenda calendar. */
+async function eventos(u: Usuario): Promise<Evento[]> {
+  const onde = u.papel === "aluno" ? "r2.aluno_id = $1 and r2.status in ('pendente', 'confirmada')" : u.papel === "professor" ? "h.professor_id = $1" : "h.arena_id = $1";
+  const rows = await sql<{ dia: string; hora: string; tipo: string; quadra: number; vagas: number; prof: string; arena: string; nomes: string | null; ocupadas: number; pend: number; meu: string | null }>(
+    `select to_char(h.inicio at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia, to_char(h.inicio at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
+       h.tipo, h.quadra, h.vagas, p.nome as prof, a.nome as arena,
+       string_agg(coalesce(al.nome, r.nome_avulso), ', ') filter (where r.status in ('pendente', 'confirmada')) as nomes,
+       count(r.id) filter (where r.status in ('pendente', 'confirmada'))::int as ocupadas,
+       count(r.id) filter (where r.status = 'pendente')::int as pend, max(r2.status) as meu
+     from horarios h join usuarios a on a.id = h.arena_id join usuarios p on p.id = h.professor_id
+     left join reservas r on r.horario_id = h.id left join usuarios al on al.id = r.aluno_id
+     ${u.papel === "aluno" ? "join reservas r2 on r2.horario_id = h.id" : "left join reservas r2 on false"}
+     where ${onde} and h.inicio > now() - interval '60 days' and h.inicio < now() + interval '90 days'
+     group by h.id, p.nome, a.nome order by h.inicio limit 400`, [u.id]);
+  const tipo = (t: string) => ({ particular: "Aula particular", grupo: "Turma", experimental: "Aula experimental" })[t] ?? "Aula";
+  const href = u.papel === "professor" ? "/agenda" : u.papel === "aluno" ? "/conta#aulas" : undefined;
+  return rows.map((e) => u.papel === "aluno"
+    ? { dia: e.dia, hora: e.hora, titulo: `${tipo(e.tipo)} com ${e.prof.split(" ")[0]}`, sub: `${e.arena} · quadra ${e.quadra}`, tag: e.meu === "pendente" ? "Esperando" : "Confirmada", cor: e.meu === "pendente" ? "orange" : COR_TIPO[e.tipo] ?? "blue", href }
+    : { dia: e.dia, hora: e.hora, titulo: `${tipo(e.tipo)} · quadra ${e.quadra}`, sub: `${u.papel === "arena" ? `${e.prof} · ` : ""}${e.nomes ?? "sem alunos ainda"}`,
+        tag: e.pend ? `${e.pend} pedido${e.pend > 1 ? "s" : ""}` : e.ocupadas >= e.vagas ? "Lotada" : `${e.vagas - e.ocupadas} livre${e.vagas - e.ocupadas === 1 ? "" : "s"}`, cor: e.pend ? "orange" : COR_TIPO[e.tipo] ?? "blue", href });
+}
+
+async function agenda(u: Usuario): Promise<PainelReal["agenda"]> {
+  const ev = await eventos(u);
+  const acao = u.papel === "professor" ? { label: "Abrir horário", href: "/agenda" } : u.papel === "aluno" ? { label: "Marcar aula", href: "/conta#aulas" } : undefined;
+  return { ...(await agendaListas(u)), eventos: ev, acao };
+}
+
+async function agendaListas(u: Usuario): Promise<PainelPagina> {
   const col = u.papel === "professor" ? "h.professor_id" : "h.arena_id";
   if (u.papel !== "aluno") {
     const aulas = await sql<{ inicio: Date; quadra: number; vagas: number; quem: string; nomes: string | null; ocupadas: number; pend: number; hoje: boolean; semana: boolean }>(
@@ -155,12 +186,29 @@ async function agenda(u: Usuario): Promise<PainelPagina> {
   };
 }
 
+/** Arena's draws: one row per tournament category, saying what to do next (draw, enter scores) or who won. */
+async function chaves(arena: number): Promise<Lista> {
+  const rows = await sql<{ id: number; nome: string; serie: string; duplas: number; jogos: number; abertos: number; campeao: string | null }>(
+    `select t.id, t.nome, s.serie,
+       (select count(*)::int from inscricoes i where i.torneio_id = t.id and i.serie = s.serie and (i.parceiro_id is null or i.aluno_id < i.parceiro_id)) as duplas,
+       (select count(*)::int from jogos j where j.torneio_id = t.id and j.serie = s.serie) as jogos,
+       (select count(*)::int from jogos j where j.torneio_id = t.id and j.serie = s.serie and j.a is not null and j.b is not null and j.vencedor is null) as abertos,
+       (select u.nome from inscricoes i join usuarios u on u.id = i.aluno_id where i.torneio_id = t.id and i.serie = s.serie and i.colocacao = 'campeao' order by i.aluno_id limit 1) as campeao
+     from torneios t cross join lateral unnest(t.series) as s(serie)
+     where t.arena_id = $1 and t.data >= (now() at time zone 'America/Sao_Paulo')::date - 30 order by t.data, t.id, s.serie limit 30`, [arena]);
+  return { titulo: "Sorteio e chaveamento", sub: "Sorteie a chave e lance os placares", vazio: "Crie um torneio para sortear a chave.", acao: { label: "Novo torneio", href: "/torneios#novo" },
+    itens: rows.filter((r) => r.duplas || r.jogos).map((r) => ({ a: `${r.nome} · ${nomeSerie(r.serie)}`, b: plural(r.duplas, "dupla"),
+      tag: r.campeao ? `Campeões: ${r.campeao.split(" ")[0]}` : !r.jogos ? (r.duplas >= 2 ? "Sortear" : "Esperando duplas") : r.abertos ? plural(r.abertos, "jogo") + " sem placar" : "Em andamento",
+      href: `/torneios/${r.id}#chave-${r.serie}` })) };
+}
+
 export async function painelReal(u: Usuario): Promise<{ real: PainelReal; workspace: string }> {
   const { real, workspace } = await inicio(u);
   const extra = u.papel === "professor" ? await professorExtra(u) : u.papel === "aluno" ? await alunoExtra(u) : await arenaExtra(u);
   const proximos = real.listas.at(-1)!; // every role's Início ends with its upcoming tournaments
   const torneiosPg: PainelPagina = { titulo: "Torneios", sub: "Só para alunos de arenas cadastradas", stats: [], listas: [proximos, { titulo: "Ranking", sub: "Pontos dos torneios por série", vazio: "",
     itens: SERIES.map((s) => ({ a: nomeSerie(s), href: `/ranking?serie=${encodeURIComponent(s)}` })) }] };
+  if (u.papel === "arena") torneiosPg.listas.unshift(await chaves(u.id));
   const links: PainelReal["links"] = {
     projects: u.papel === "arena" ? `/ranking?arena=${u.slug}` : "/ranking",
     team: u.papel === "professor" ? "/alunos" : u.papel === "aluno" ? "/conta#ficha" : "/conta#professores",

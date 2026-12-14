@@ -31,13 +31,13 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
     <Shell largura="max-w-[760px]">
       <div className="grid gap-5">
         <div>
-          <span className="inline-block rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm font-semibold text-[#ffb070]">{PAPEL_NOME[u.papel]}</span>
+          <span className="inline-block rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm font-semibold text-[#b9440c]">{PAPEL_NOME[u.papel]}</span>
           <h1 className="mt-3 text-4xl font-semibold tracking-[-0.03em]">Olá, {u.papel === "arena" ? u.nome : u.nome.split(" ")[0]}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {publica && <a href={publica} className={chip}>Ver minha página</a>}
           <a href="/painel" className={chip}>Painel</a>
-          {u.papel === "professor" && <><a href="/agenda" className={chip}>Agenda</a><Link href="/alunos" className={chip}>Alunos</Link></>}
+          {u.papel === "professor" && <><a href="/painel#agenda" className={chip}>Agenda</a><Link href="/alunos" className={chip}>Alunos</Link></>}
           {u.papel === "arena" && <Link href="/torneios#novo" className={chip}>Torneios</Link>}
           {u.papel === "aluno" && <Link href="/torneios" className={chip}>Torneios</Link>}
           <form action={sair}><button className={`${chip} text-white/60`}>Sair</button></form>
@@ -56,8 +56,8 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
                     <b className="font-medium">{diaBR(a.inicio)} · {horaBR(a.inicio)}</b>
                     <span className="block text-sm text-white/50">com <a href={`/professor/${a.prof_slug}`} className="underline">{a.professor}</a> · {a.arena} · {a.duracao} min</span>
                   </span>
-                  <span className={`rounded-full px-3 py-1 text-xs ${a.status === "confirmada" ? "bg-emerald-500/15 text-emerald-200" : a.status === "pendente" ? "bg-amber-400/15 text-amber-200" : "bg-red-500/15 text-red-200"}`}>{a.status === "confirmada" ? "Confirmada" : a.status === "pendente" ? "Esperando o professor" : "Recusada"}</span>
-                  {a.status !== "recusada" && <form action={cancelarReserva}><input type="hidden" name="reserva_id" value={a.id} /><button className="text-sm text-white/55 hover:text-red-300">Cancelar</button></form>}
+                  <span className={`rounded-full px-3 py-1 text-xs ${a.status === "confirmada" ? "bg-emerald-500/15 text-emerald-700" : a.status === "pendente" ? "bg-amber-400/15 text-amber-700" : "bg-red-500/15 text-red-700"}`}>{a.status === "confirmada" ? "Confirmada" : a.status === "pendente" ? "Esperando o professor" : "Recusada"}</span>
+                  {a.status !== "recusada" && <form action={cancelarReserva}><input type="hidden" name="reserva_id" value={a.id} /><button className="text-sm text-white/55 hover:text-red-700">Cancelar</button></form>}
                 </li>
               ))}
             </ul>
@@ -113,7 +113,7 @@ export default async function Conta({ searchParams }: { searchParams: Promise<Re
               {professores.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 py-3">
                   <a href={`/professor/${p.slug}`} className="font-medium hover:underline">{p.nome}<span className="ml-2 text-sm text-white/45">{p.cidade}</span></a>
-                  <form action={removerProfessor}><input type="hidden" name="professor_id" value={p.id} /><button className="text-sm text-white/55 hover:text-red-300">Remover</button></form>
+                  <form action={removerProfessor}><input type="hidden" name="professor_id" value={p.id} /><button className="text-sm text-white/55 hover:text-red-700">Remover</button></form>
                 </li>
               ))}
             </ul>

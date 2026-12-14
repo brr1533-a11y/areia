@@ -5,7 +5,7 @@ import { nomeSerie } from "@/lib/validar";
 import { btn, card } from "./conta-ui";
 
 type Props = { t: TorneioChave; serie: string; jogos: Jogo[]; nomes: Map<number, string>; duplas: number; organizador: boolean };
-const placar = "h-9 w-11 rounded-lg border border-white/15 bg-white/5 text-center text-white focus:border-[#ff8a50] focus:outline-none";
+const placar = "h-9 w-11 rounded-lg border border-white/15 bg-[#fffaf2] text-center text-white focus:border-[#ff8a50] focus:outline-none";
 
 /** One game: two pairs and the score; the organizer types the score right there. */
 function Partida({ g, t, serie, nomes, organizador }: { g: Jogo } & Omit<Props, "jogos" | "duplas">) {
@@ -14,7 +14,7 @@ function Partida({ g, t, serie, nomes, organizador }: { g: Jogo } & Omit<Props, 
   const linha = (d: number | null, gols: number | null) => (
     <div className={`flex items-center justify-between gap-3 px-3 py-2 ${g.vencedor != null && g.vencedor === d ? "font-semibold text-white" : "text-white/60"}`}>
       <span className="truncate">{nome(d)}</span>
-      <span className={`tabular-nums ${g.vencedor === d && d != null ? "text-[#ffb070]" : ""}`}>{gols ?? ""}</span>
+      <span className={`tabular-nums ${g.vencedor === d && d != null ? "text-[#b9440c]" : ""}`}>{gols ?? ""}</span>
     </div>
   );
   const jogavel = organizador && g.a != null && g.b != null;
@@ -24,12 +24,12 @@ function Partida({ g, t, serie, nomes, organizador }: { g: Jogo } & Omit<Props, 
       <input name="ga" type="number" min={0} max={99} required defaultValue={g.ga ?? ""} aria-label={`Games de ${nome(g.a)}`} className={placar} />
       <span className="text-white/40">x</span>
       <input name="gb" type="number" min={0} max={99} required defaultValue={g.gb ?? ""} aria-label={`Games de ${nome(g.b)}`} className={placar} />
-      <button className="h-9 rounded-full bg-[#ff6b2c] px-3 text-xs font-semibold text-white hover:bg-[#ff7d45]">Salvar</button>
-      {g.vencedor != null && <button name="apagar" value="1" formNoValidate className="h-9 rounded-full px-2 text-xs text-white/50 hover:text-red-300">Apagar</button>}
+      <button className="h-9 rounded-full bg-[#ff6b2c] px-3 text-xs font-semibold text-[#fff] hover:bg-[#ff7d45]">Salvar</button>
+      {g.vencedor != null && <button name="apagar" value="1" formNoValidate className="h-9 rounded-full px-2 text-xs text-white/50 hover:text-red-700">Apagar</button>}
     </form>
   );
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0d1620]/80 text-sm" data-jogo={g.id}>
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#fffaf2]/80 text-sm" data-jogo={g.id}>
       {linha(g.a, g.ga)}
       <div className="h-px bg-white/10" />
       {linha(g.b, g.gb)}
@@ -52,14 +52,14 @@ export function Chave({ t, serie, jogos, nomes, duplas, organizador }: Props) {
     <form action={gerarChave} className="flex flex-wrap items-center gap-3">
       <input type="hidden" name="torneio_id" value={t.id} /><input type="hidden" name="serie" value={serie} />
       {jogos.length
-        ? <button className="text-sm text-white/50 underline hover:text-red-300">Refazer o sorteio (apaga os placares desta categoria)</button>
+        ? <button className="text-sm text-white/50 underline hover:text-red-700">Refazer o sorteio (apaga os placares desta categoria)</button>
         : <button className={btn} disabled={duplas < 2}>Sortear chaveamento</button>}
       {!jogos.length && duplas < 2 && <span className="text-sm text-white/50">Precisa de pelo menos duas duplas.</span>}
     </form>
   );
   return (
     <div id={`chave-${serie}`} className="mt-8 scroll-mt-20">
-      <h3 className="text-sm font-semibold tracking-wide text-[#ffb070] uppercase">{nomeSerie(serie)}</h3>
+      <h3 className="text-sm font-semibold tracking-wide text-[#b9440c] uppercase">{nomeSerie(serie)}</h3>
       {!jogos.length && <p className="mt-2 mb-4 text-white/55">{organizador ? "Quando as inscrições fecharem, sorteie a chave." : "A chave sai quando a organização sortear."}</p>}
 
       {nGrupos > 0 && (
@@ -77,7 +77,7 @@ export function Chave({ t, serie, jogos, nomes, duplas, organizador }: Props) {
                     <tbody>
                       {tab.map((l, k) => (
                         <tr key={l.dupla} className="border-t border-white/10">
-                          <td className="py-2 pr-2"><span className={`mr-2 inline-block w-4 tabular-nums ${k < passam ? "text-[#ffb070]" : "text-white/40"}`}>{k + 1}</span>{nomes.get(l.dupla)}</td>
+                          <td className="py-2 pr-2"><span className={`mr-2 inline-block w-4 tabular-nums ${k < passam ? "text-[#b9440c]" : "text-white/40"}`}>{k + 1}</span>{nomes.get(l.dupla)}</td>
                           <td className="px-1.5 text-center tabular-nums text-white/70">{l.j}</td>
                           <td className="px-1.5 text-center tabular-nums text-white/70">{l.v}</td>
                           <td className="px-1.5 text-center tabular-nums text-white/70">{l.gp - l.gc > 0 ? "+" : ""}{l.gp - l.gc}</td>

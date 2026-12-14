@@ -32,7 +32,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<R
     <Shell largura="max-w-[900px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm tracking-wide text-[#e8d3a6]/75">{pendentes ? `${pendentes} pedido${pendentes > 1 ? "s" : ""} esperando sua resposta` : "Nenhum pedido pendente"}</p>
+          <p className="text-sm tracking-wide text-[#8a5a3a]/75">{pendentes ? `${pendentes} pedido${pendentes > 1 ? "s" : ""} esperando sua resposta` : "Nenhum pedido pendente"}</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">Minha agenda</h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -78,7 +78,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<R
         {!horarios.length && <p className="mt-3 text-white/55">Nenhum horário aberto ainda.</p>}
         {[...dias].map(([dia, lista]) => (
           <div key={dia} className="mt-6">
-            <h3 className="text-sm font-semibold tracking-wide text-[#ffb070] uppercase">{dia}</h3>
+            <h3 className="text-sm font-semibold tracking-wide text-[#b9440c] uppercase">{dia}</h3>
             <ul className="mt-3 grid gap-3">
               {lista.map((h) => {
                 const alunos = reservas.filter((r) => r.horario_id === h.id);
@@ -90,7 +90,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<R
                         <p className="text-lg font-semibold">{horaBR(h.inicio)} · {TIPO[h.tipo]} <span className="font-normal text-white/50">{h.duracao} min</span></p>
                         <p className="text-sm text-white/50">{h.arena} · quadra {h.quadra} · {livres > 0 ? `${livres} vaga${livres > 1 ? "s" : ""} livre${livres > 1 ? "s" : ""}` : "lotado"}</p>
                       </div>
-                      <form action={excluirHorario}><input type="hidden" name="horario_id" value={h.id} /><button className="text-sm text-white/50 hover:text-red-300">Excluir horário</button></form>
+                      <form action={excluirHorario}><input type="hidden" name="horario_id" value={h.id} /><button className="text-sm text-white/50 hover:text-red-700">Excluir horário</button></form>
                     </div>
                     {alunos.length > 0 && (
                       <ul className="mt-4 divide-y divide-white/10 border-t border-white/10">
@@ -98,14 +98,14 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<R
                           <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
                             <span className="mr-auto">
                               <b className="font-medium">{r.nome}</b>
-                              <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${r.status === "pendente" ? "bg-amber-400/15 text-amber-200" : "bg-emerald-500/15 text-emerald-200"}`}>{STATUS[r.status]}</span>
+                              <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${r.status === "pendente" ? "bg-amber-400/15 text-amber-700" : "bg-emerald-500/15 text-emerald-700"}`}>{STATUS[r.status]}</span>
                               {r.origem === "whatsapp" && <span className="ml-2 text-xs text-white/45">via WhatsApp</span>}
                             </span>
                             {r.whatsapp && <a href={whatsLink(r.whatsapp, `Oi ${r.nome.split(" ")[0]}! Sobre a aula de ${diaBR(h.inicio)} às ${horaBR(h.inicio)}.`)} className="text-sm text-white/70 underline hover:text-white">WhatsApp</a>}
                             {r.status === "pendente" && (
                               <form action={decidirReserva}><input type="hidden" name="reserva_id" value={r.id} /><input type="hidden" name="status" value="confirmada" /><button className="rounded-full bg-emerald-500/90 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">Confirmar</button></form>
                             )}
-                            <form action={decidirReserva}><input type="hidden" name="reserva_id" value={r.id} /><input type="hidden" name="status" value="recusada" /><button className="rounded-full border border-white/15 px-4 py-2 text-sm text-white/70 hover:text-red-300">{r.status === "pendente" ? "Recusar" : "Tirar da aula"}</button></form>
+                            <form action={decidirReserva}><input type="hidden" name="reserva_id" value={r.id} /><input type="hidden" name="status" value="recusada" /><button className="rounded-full border border-white/15 px-4 py-2 text-sm text-white/70 hover:text-red-700">{r.status === "pendente" ? "Recusar" : "Tirar da aula"}</button></form>
                           </li>
                         ))}
                       </ul>

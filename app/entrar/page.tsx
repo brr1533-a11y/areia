@@ -54,7 +54,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<R
           </div>
         </>
       )}
-      <p className="mt-6 text-center text-white/60">Ainda não tem conta? <a href="/cadastro" className="font-semibold text-[#ffb070] hover:underline">Criar conta</a></p>
+      <p className="mt-6 text-center text-white/60">Ainda não tem conta? <a href="/cadastro" className="font-semibold text-[#b9440c] hover:underline">Criar conta</a></p>
     </Shell>
   );
 }

@@ -22,7 +22,7 @@ export default async function Torneios({ searchParams }: { searchParams: Promise
   const Item = ({ t }: { t: T }) => (
     <li>
       <a href={`/torneios/${t.id}`} className={`${card} block !p-5 hover:bg-white/[0.07]`}>
-        <span className="text-sm text-[#ffb070]">{dataBR(t.data)} · {t.regional ? "Regional" : "Interno"}</span>
+        <span className="text-sm text-[#b9440c]">{dataBR(t.data)} · {t.regional ? "Regional" : "Interno"}</span>
         <b className="mt-1 block text-lg font-semibold">{t.nome}</b>
         <span className="block text-sm text-white/50">{t.arena}{t.cidade ? ` · ${t.cidade}` : ""} · {t.series.map(nomeSerie).join(", ")} · {t.duplas} inscrito{t.duplas === 1 ? "" : "s"} · {FORMATOS[t.formato][0]}</span>
       </a>
@@ -32,7 +32,7 @@ export default async function Torneios({ searchParams }: { searchParams: Promise
     <Shell largura="max-w-[900px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm tracking-wide text-[#e8d3a6]/75">Só para alunos de arenas cadastradas</p>
+          <p className="text-sm tracking-wide text-[#8a5a3a]/75">Só para alunos de arenas cadastradas</p>
           <h1 className="mt-2 text-[clamp(40px,6vw,56px)] leading-[1] font-semibold tracking-[-0.035em]">Torneios</h1>
         </div>
         <a href="/ranking" className={btnGhost}>Ver ranking</a>

@@ -28,7 +28,7 @@ export default async function Professor({ params, searchParams }: P) {
   const voltar = `/professor/${p.slug}`;
   return (
     <Shell largura="max-w-[860px]">
-      <p className="text-sm tracking-wide text-[#e8d3a6]/75">Professor de beach tennis{p.cidade ? ` · ${p.cidade}` : ""}</p>
+      <p className="text-sm tracking-wide text-[#8a5a3a]/75">Professor de beach tennis{p.cidade ? ` · ${p.cidade}` : ""}</p>
       <h1 className="mt-2 text-[clamp(40px,6vw,64px)] leading-[1] font-semibold tracking-[-0.035em]">{p.nome}</h1>
       {p.whatsapp && <a href={whatsLink(p.whatsapp, `Olá ${p.nome.split(" ")[0]}! Vi seu perfil na Areia Pro e quero marcar uma aula.`)} className={`${btn} mt-8`}>Marcar aula pelo WhatsApp</a>}
       <section id="horarios" className="mt-10 scroll-mt-24">
@@ -45,7 +45,7 @@ export default async function Professor({ params, searchParams }: P) {
                 </div>
                 <form action={reservar}>
                   <input type="hidden" name="horario_id" value={h.id} /><input type="hidden" name="voltar" value={voltar} />
-                  <button className="h-10 rounded-full bg-[#ff6b2c] px-5 text-sm font-semibold text-white hover:bg-[#ff7d45]">Marcar</button>
+                  <button className="h-10 rounded-full bg-[#ff6b2c] px-5 text-sm font-semibold text-[#fff] hover:bg-[#ff7d45]">Marcar</button>
                 </form>
               </li>
             ))}

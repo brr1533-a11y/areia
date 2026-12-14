@@ -51,7 +51,7 @@ export default async function Torneio({ params, searchParams }: P) {
   return (
     <Shell largura="max-w-[900px]">
       <Link href="/torneios" className="text-sm text-white/55 hover:text-white">← Torneios</Link>
-      <p className="mt-4 text-sm text-[#ffb070]">{dataBR(t.data)} · {t.regional ? "Regional, aberto a todas as arenas cadastradas" : `Interno, só alunos da ${t.arena}`}</p>
+      <p className="mt-4 text-sm text-[#b9440c]">{dataBR(t.data)} · {t.regional ? "Regional, aberto a todas as arenas cadastradas" : `Interno, só alunos da ${t.arena}`}</p>
       <h1 className="mt-2 text-[clamp(36px,6vw,56px)] leading-[1] font-semibold tracking-[-0.035em]">{t.nome}</h1>
       <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-sm text-white/80">{FORMATOS[t.formato][0]}{t.formato !== "mata" ? ` · vitória ${t.pts_vitoria} pts, derrota ${t.pts_derrota}` : ""}</p>
       <p className="mt-3 text-white/60">Organização: <a href={`/arena/${t.arena_slug}`} className="underline">{t.arena}</a>{t.cidade ? ` · ${t.cidade}` : ""} · Categorias: {t.series.map(nomeSerie).join(", ")}</p>
@@ -63,7 +63,7 @@ export default async function Torneio({ params, searchParams }: P) {
           minha ? (
             <div className={`${card} mt-4 flex flex-wrap items-center justify-between gap-4`}>
               <p>Você está inscrito na <b>{nomeSerie(minha.serie)}</b>{minha.parceiro ? <> com <b>{minha.parceiro}</b></> : ", esperando a organização formar sua dupla"}.</p>
-              <form action={cancelarInscricao}><input type="hidden" name="torneio_id" value={t.id} /><button className="text-sm text-white/55 hover:text-red-300">Cancelar inscrição</button></form>
+              <form action={cancelarInscricao}><input type="hidden" name="torneio_id" value={t.id} /><button className="text-sm text-white/55 hover:text-red-700">Cancelar inscrição</button></form>
             </div>
           ) : u?.papel === "aluno" ? (
             <form action={inscrever} className={`${card} mt-4 grid gap-5`}>
@@ -82,7 +82,7 @@ export default async function Torneio({ params, searchParams }: P) {
               <div><button className={btn} disabled={!categorias.length}>Inscrever</button></div>
             </form>
           ) : !u ? (
-            <p className={`${card} mt-4 text-white/70`}><a href={`/entrar?voltar=/torneios/${t.id}`} className="font-semibold text-[#ffb070] underline">Entre</a> ou <a href="/cadastro" className="font-semibold text-[#ffb070] underline">crie sua conta de aluno</a> para se inscrever.</p>
+            <p className={`${card} mt-4 text-white/70`}><a href={`/entrar?voltar=/torneios/${t.id}`} className="font-semibold text-[#b9440c] underline">Entre</a> ou <a href="/cadastro" className="font-semibold text-[#b9440c] underline">crie sua conta de aluno</a> para se inscrever.</p>
           ) : null
         )}
         {!aberto && <p className="mt-4 text-white/55">Esse torneio já aconteceu.</p>}
@@ -104,7 +104,7 @@ export default async function Torneio({ params, searchParams }: P) {
           if (!lista.length) return null;
           return (
             <div key={s} className="mt-6">
-              <h3 className="text-sm font-semibold tracking-wide text-[#ffb070] uppercase">{nomeSerie(s)} · {lista.length}</h3>
+              <h3 className="text-sm font-semibold tracking-wide text-[#b9440c] uppercase">{nomeSerie(s)} · {lista.length}</h3>
               <ul className="mt-3 divide-y divide-white/10 rounded-2xl border border-white/10">
                 {lista.map((d) => (
                   <li key={d.aluno_id} className="flex flex-wrap items-center gap-3 px-4 py-3" data-dupla={d.nome}>
@@ -112,7 +112,7 @@ export default async function Torneio({ params, searchParams }: P) {
                       <b className="font-medium">{d.nome}{d.parceiro ? ` e ${d.parceiro}` : ""}</b>
                       <span className="block text-sm text-white/45">{[...new Set([d.arena, d.parceiro_arena].filter(Boolean))].join(" e ")}{d.parceiro ? "" : " · procurando dupla"}</span>
                     </span>
-                    {d.colocacao && <span className="rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm text-[#ffb070]">{COLOCACOES[d.colocacao as keyof typeof COLOCACOES][0]}</span>}
+                    {d.colocacao && <span className="rounded-full bg-[#ff6b2c]/15 px-3 py-1 text-sm text-[#b9440c]">{COLOCACOES[d.colocacao as keyof typeof COLOCACOES][0]}</span>}
                     {organizador && jogado && !sorteadas.has(s) && (
                       <form action={salvarResultado} className="flex gap-2">
                         <input type="hidden" name="torneio_id" value={t.id} /><input type="hidden" name="aluno_id" value={d.aluno_id} />

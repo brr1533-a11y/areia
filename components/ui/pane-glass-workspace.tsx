@@ -105,8 +105,10 @@ export interface PainelPagina {
   stats: { label: string; valor: string }[];
   listas: { titulo: string; sub?: string; vazio: string; acao?: { label: string; href: string }; itens: { a: string; b?: string; tag?: string; href?: string; pct?: number }[] }[];
 }
+/** One lesson on the Agenda calendar; dia is the Brazil date (YYYY-MM-DD). */
+export interface PainelEvento { dia: string; hora: string; titulo: string; sub: string; tag?: string; cor: "blue" | "purple" | "pink" | "orange" | "green" | "teal"; href?: string }
 export interface PainelReal extends PainelPagina {
-  agenda: PainelPagina;
+  agenda: PainelPagina & { eventos: PainelEvento[]; acao?: { label: string; href: string } };
   treinos: PainelPagina;
   desempenho: PainelPagina;
   torneios: PainelPagina;
@@ -911,6 +913,78 @@ function RealHome({ r, reserve }: { r: PainelPagina; reserve: number }) {
             ) : <p className="pn-t2 m-0 text-[15px]">{l.vazio}</p>}
           </Card>
         ))}
+      </div>
+    </div>
+  );
+}
+
+const DIAS_SEM = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const isoDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The account's lessons as a month calendar (days in a 7-column grid) beside the chosen day's timeline. */
+function AgendaReal({ r, reserve }: { r: PainelReal["agenda"]; reserve: number }) {
+  const hoje = isoDe(new Date());
+  const [mes, setMes] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [dia, setDia] = useState(hoje);
+  const porDia = new Map<string, PainelEvento[]>();
+  for (const e of r.eventos) porDia.set(e.dia, [...(porDia.get(e.dia) ?? []), e]);
+  const inicio = new Date(mes); inicio.setDate(1 - ((mes.getDay() + 6) % 7)); // grid starts on the Monday on or before the 1st
+  const dias = Array.from({ length: 42 }, (_, i) => { const d = new Date(inicio); d.setDate(inicio.getDate() + i); return d; });
+  const doDia = porDia.get(dia) ?? [];
+  const titulo = mes.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const mudar = (n: number) => setMes(new Date(mes.getFullYear(), mes.getMonth() + n, 1));
+  const diaLongo = new Date(`${dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return (
+    <div>
+      <Head title={r.titulo} sub={r.sub} reserve={reserve}
+        stats={<>{r.stats.map((s, i) => <StatTile key={s.label} i={i} label={s.label}>{s.valor}</StatTile>)}</>}
+        actions={r.acao && <a href={r.acao.href} className="pn-ctl pn-btn pn-accent h-10 rounded-full px-4 text-sm font-semibold">{r.acao.label}</a>} />
+      <div className="grid gap-[clamp(12px,1vw,16px)] lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <Card i={3} title={titulo.charAt(0).toUpperCase() + titulo.slice(1)} tools={
+          <span className="pn-fill flex items-center gap-1 rounded-full p-[3px]">
+            <button type="button" onClick={() => mudar(-1)} aria-label="Mês anterior" className="pn-ctl grid h-8 w-8 place-items-center rounded-full hover:bg-white/30">‹</button>
+            <button type="button" onClick={() => { const d = new Date(); setMes(new Date(d.getFullYear(), d.getMonth(), 1)); setDia(hoje); }} className="pn-ctl pn-lens h-8 rounded-full px-3 text-[13px] font-semibold">Hoje</button>
+            <button type="button" onClick={() => mudar(1)} aria-label="Próximo mês" className="pn-ctl grid h-8 w-8 place-items-center rounded-full hover:bg-white/30">›</button>
+          </span>}>
+          <div className="grid grid-cols-7 gap-1 pb-2">{DIAS_SEM.map((d) => <span key={d} className="pn-t3 text-center text-[12px] font-semibold uppercase">{d}</span>)}</div>
+          <div className="grid grid-cols-7 gap-1">
+            {dias.map((d) => {
+              const iso = isoDe(d), ev = porDia.get(iso) ?? [], fora = d.getMonth() !== mes.getMonth();
+              return (
+                <button key={iso} type="button" onClick={() => setDia(iso)} aria-pressed={dia === iso} aria-label={`${d.getDate()}, ${ev.length} aula${ev.length === 1 ? "" : "s"}`}
+                  className={cx("pn-ctl relative flex min-h-[58px] flex-col items-stretch gap-[3px] rounded-[12px] p-1.5 text-left sm:min-h-[72px]", dia === iso ? "pn-lens" : "pn-fill", fora && "opacity-45")}>
+                  <span className={cx("grid size-6 place-items-center rounded-full text-[12.5px] font-semibold", iso === hoje && "pn-accent")}>{d.getDate()}</span>
+                  {ev.slice(0, 3).map((e, k) => <span key={k} className={cx("h-[5px] rounded-full", k > 1 && "hidden sm:block")} style={{ background: hv(e.cor) }} />)}
+                  {ev.length > 3 && <span className="pn-t3 text-[11px] leading-none font-semibold">+{ev.length - 3}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </Card>
+        <Card i={4} title={diaLongo.charAt(0).toUpperCase() + diaLongo.slice(1)} sub={doDia.length ? `${doDia.length} aula${doDia.length === 1 ? "" : "s"}` : undefined}>
+          {doDia.length ? (
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {doDia.map((e, k) => {
+                const body = (
+                  <>
+                    <span className="pn-t2 w-11 flex-none text-[13px] font-semibold tabular-nums">{e.hora}</span>
+                    <span className="flex min-w-0 flex-1 items-center gap-2 rounded-[12px] py-2 pr-2 pl-3" style={{ background: `color-mix(in srgb,${hv(e.cor)} 16%,transparent)`, boxShadow: `inset 3px 0 0 ${hv(e.cor)}` }}>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-[600]">{e.titulo}</span><span className="pn-t2 block text-[13px] [overflow-wrap:anywhere]">{e.sub}</span></span>
+                      {e.tag && <span className="pn-ink flex-none rounded-full px-2 py-0.5 text-[12px] font-semibold" style={{ background: "var(--pn-accent-soft)" }}>{e.tag}</span>}
+                    </span>
+                  </>
+                );
+                return <li key={k}>{e.href ? <a href={e.href} className="pn-ctl flex items-center gap-2">{body}</a> : <div className="flex items-center gap-2">{body}</div>}</li>;
+              })}
+            </ul>
+          ) : <p className="pn-t2 m-0 text-[15px]">Nenhuma aula nesse dia.</p>}
+          {r.listas[1]?.itens.length ? (
+            <div className="pn-sep mt-4 border-t pt-3">
+              <p className="pn-t2 m-0 mb-2 text-[13px] font-semibold">{r.listas[1].titulo}</p>
+              {r.listas[1].itens.slice(0, 4).map((it, j) => <a key={j} href={it.href} className="pn-ctl flex items-center justify-between gap-2 rounded-[10px] px-1 py-1.5 text-[14px] hover:bg-white/20"><span className="truncate">{it.a}</span>{it.tag && <span className="pn-ink text-[12px] font-semibold">{it.tag}</span>}</a>)}
+            </div>
+          ) : null}
+        </Card>
       </div>
     </div>
   );
@@ -1836,7 +1910,7 @@ const NAV: NavItem[] = [
   { v: "settings", label: "Ajustes", Icon: Settings },
 ];
 /* phone: the first three working pages sit on the bar, the rest live behind More */
-const PHONE_BAR: View[] = ["home", "tasks", "tourn"];
+const PHONE_BAR: View[] = ["home", "calendar", "tourn"];
 const PHONE_MAIN = NAV.filter((n) => PHONE_BAR.includes(n.v));
 const PHONE_MORE = NAV.filter((n) => !PHONE_BAR.includes(n.v));
 
@@ -2732,6 +2806,12 @@ export default function PaneDashboard({
     const r = rootRef.current?.getBoundingClientRect();
     if (r && r.top < 0) window.scrollBy({ top: r.top });
   }, [real]);
+  // /painel#agenda opens the Agenda tab, so links elsewhere can land on it
+  useEffect(() => {
+    const sync = () => { if (window.location.hash === "#agenda") setView("calendar"); };
+    sync(); window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const showProject = (p: ProjectId) => { setFilter({ project: p, mine: false, q: "" }); go("tasks"); };
   const newTask = () => { go("tasks"); setAdding("todo"); };
   const focusFilter = () => {
@@ -2840,7 +2920,7 @@ export default function PaneDashboard({
       adding={adding} setAdding={setAdding} onAdd={addTask} fresh={fresh} celebrate={celebrate} />,
     tourn: real ? <RealHome r={real.torneios} reserve={reserve} /> : <TournView img={img} today={today} reserve={reserve} notify={notify} />,
     insights: real ? <RealHome r={real.desempenho} reserve={reserve} /> : <InsightsView img={img} today={today} reserve={reserve} />,
-    calendar: real ? <RealHome r={real.agenda} reserve={reserve} /> : <LockedView id="calendar" today={today} reserve={reserve} />,
+    calendar: real ? <AgendaReal r={real.agenda} reserve={reserve} /> : <LockedView id="calendar" today={today} reserve={reserve} />,
     projects: <LockedView id="projects" today={today} reserve={reserve} />,
     team: <LockedView id="team" today={today} reserve={reserve} />,
     settings: <SettingsView uid={uid} img={img} reserve={reserve} look={look} setLook={setLook} profile={profile} setProfile={setProfile} alerts={alerts} setAlerts={setAlerts} notify={notify} />,

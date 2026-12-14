@@ -21,16 +21,16 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<R
     <Shell largura="max-w-[900px]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm tracking-wide text-[#e8d3a6]/75">{alunos.length} aluno{alunos.length === 1 ? "" : "s"} nas suas arenas</p>
+          <p className="text-sm tracking-wide text-[#8a5a3a]/75">{alunos.length} aluno{alunos.length === 1 ? "" : "s"} nas suas arenas</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">Alunos e séries</h1>
         </div>
-        <div className="flex flex-wrap gap-2"><a href="/agenda" className={btnGhost}>Agenda</a><a href="/ranking" className={btnGhost}>Ranking</a></div>
+        <div className="flex flex-wrap gap-2"><a href="/painel#agenda" className={btnGhost}>Agenda</a><a href="/ranking" className={btnGhost}>Ranking</a></div>
       </div>
       <div className="mt-6"><Aviso erro={q.erro} ok={q.ok} /></div>
       {!alunos.length && <p className={`${card} mt-6 text-white/60`}>Nenhum aluno ainda. Os alunos aparecem aqui quando escolhem uma das suas arenas na conta deles.</p>}
       {porSerie.map(([s, lista]) => (
         <section key={s} className="mt-8">
-          <h2 className="text-sm font-semibold tracking-wide text-[#ffb070] uppercase">{nomeSerie(s)} · {lista.length}</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-[#b9440c] uppercase">{nomeSerie(s)} · {lista.length}</h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {lista.map((a) => (
               <li key={a.id}>
