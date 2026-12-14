@@ -23,6 +23,7 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<R
         <div>
           <p className="text-sm tracking-wide text-[#8a5a3a]/75">{alunos.length} aluno{alunos.length === 1 ? "" : "s"} nas suas arenas</p>
           <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em]">Alunos e séries</h1>
+          <p className="mt-2 text-white/60">Toque num aluno para editar a ficha: série, fundamentos, pontos fortes e o que treinar.</p>
         </div>
         <div className="flex flex-wrap gap-2"><a href="/painel#agenda" className={btnGhost}>Agenda</a><a href="/ranking" className={btnGhost}>Ranking</a></div>
       </div>
@@ -34,9 +35,12 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<R
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {lista.map((a) => (
               <li key={a.id}>
-                <a href={`/alunos/${a.id}`} className={`${card} block !p-5 hover:bg-white/[0.07]`}>
-                  <b className="font-semibold">{a.nome}</b>
-                  <span className="block text-sm text-white/50">{a.arena} · {a.atualizado ? `ficha de ${a.atualizado.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : "sem ficha ainda"}</span>
+                <a href={`/alunos/${a.id}`} className={`${card} flex items-center gap-3 !p-5 hover:bg-white/[0.07]`}>
+                  <span className="mr-auto min-w-0">
+                    <b className="font-semibold">{a.nome}</b>
+                    <span className="block text-sm text-white/50">{a.arena} · {a.atualizado ? `ficha de ${a.atualizado.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : "sem ficha ainda"}</span>
+                  </span>
+                  <span className="flex-none rounded-full bg-[#ff6b2c] px-3.5 py-1.5 text-sm font-semibold text-[#fff]">{a.atualizado ? "Editar ficha" : "Criar ficha"}</span>
                 </a>
               </li>
             ))}
